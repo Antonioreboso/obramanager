@@ -227,6 +227,17 @@
         .invoice-card-actions .btn-estado { background:#22c55e; }
         .invoice-card-actions .btn-pdf    { background:#6366f1; }
         .invoice-card-actions .btn-delete { background:#ef4444; }
+
+        /* Landscape: mostrar tabla normal en horizontal */
+        @media (orientation: landscape) and (max-width: 900px) {
+            .md\\:hidden  { display: none !important; }
+            .hidden.md\\:block { display: block !important; }
+        }
+        /* Portrait móvil: ocultar tabla, mostrar tarjetas */
+        @media (orientation: portrait) and (max-width: 767px) {
+            .hidden.md\\:block { display: none !important; }
+            .md\\:hidden { display: block !important; }
+        }
         .item-row-draggable.dragging { opacity: 0.4; background: #e0e7ff !important; }
         .item-row-draggable.drag-over { border-top: 2px solid #6366f1 !important; background: #f0f4ff !important; }
         .drag-handle { cursor: grab; color: #9ca3af; padding: 0 4px; display:flex; align-items:center; justify-content:center; touch-action: none; }
@@ -1191,6 +1202,8 @@
                 </div>
                 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <!-- Vista escritorio -->
+                    <div class="hidden md:block">
                     <table class="w-full">
                         <thead class="bg-gray-50">
                             <tr>
@@ -1206,6 +1219,11 @@
                             <tr><td colspan="6" class="p-4 text-center text-gray-400">Cargando...</td></tr>
                         </tbody>
                     </table>
+                    </div>
+                    <!-- Vista móvil: tarjetas con swipe -->
+                    <div class="md:hidden" id="budgets-cards-body">
+                        <div class="p-4 text-center text-gray-400">Cargando...</div>
+                    </div>
                 </div>
             </section>
             
@@ -2141,6 +2159,7 @@
                 </div>
                 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="hidden md:block">
                     <table class="w-full">
                         <thead class="bg-gray-50">
                             <tr>
@@ -2154,6 +2173,10 @@
                             <tr><td colspan="4" class="p-4 text-center text-gray-400">Cargando...</td></tr>
                         </tbody>
                     </table>
+                    </div>
+                    <div class="md:hidden" id="clients-cards-body">
+                        <div class="p-4 text-center text-gray-400">Cargando...</div>
+                    </div>
                 </div>
             </section>
             
@@ -2172,6 +2195,7 @@
                 </div>
                 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="hidden md:block">
                     <table class="w-full">
                         <thead class="bg-gray-50">
                             <tr>
@@ -2185,6 +2209,10 @@
                             <tr><td colspan="4" class="p-4 text-center text-gray-400">Cargando...</td></tr>
                         </tbody>
                     </table>
+                    </div>
+                    <div class="md:hidden" id="workers-cards-body">
+                        <div class="p-4 text-center text-gray-400">Cargando...</div>
+                    </div>
                 </div>
             </section>
             
@@ -11964,10 +11992,12 @@
         // ==================== CLIENTES ====================
         function renderClientsTable() {
             const tbody = document.getElementById('clients-table-body');
+            const cardsBody = document.getElementById('clients-cards-body');
             if (!tbody) return;
             const clients = appData.clients || [];
             if (clients.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-400">No hay clientes. <button onclick="openClientModal()" class="text-blue-600 underline">Añadir uno</button></td></tr>';
+                if (cardsBody) cardsBody.innerHTML = '<div class="p-4 text-center text-gray-400">No hay clientes</div>';
                 return;
             }
             tbody.innerHTML = clients.map(c => `
@@ -11981,6 +12011,27 @@
                         <button onclick="deleteClient('${c.id}')" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
                     </td>
                 </tr>`).join('');
+            if (cardsBody) {
+                cardsBody.innerHTML = clients.map(c => `
+                    <div class="invoice-card-wrap border-b last:border-0">
+                        <div class="invoice-card-actions">
+                            <button class="btn-edit"   onclick="editClient('${c.id}')"><i class="fas fa-edit fa-lg"></i>Editar</button>
+                            <button class="btn-delete" onclick="deleteClient('${c.id}')"><i class="fas fa-trash fa-lg"></i>Borrar</button>
+                        </div>
+                        <div class="invoice-card-inner p-4">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-bold text-gray-900 text-base">${c.name}</div>
+                                    <div class="text-sm text-gray-500 mt-0.5">${c.phone || ''} ${c.email ? '· '+c.email : ''}</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">${c.address || ''}</div>
+                                </div>
+                                <i class="fas fa-user-circle text-3xl text-gray-200"></i>
+                            </div>
+                            <div class="text-xs text-gray-300 mt-2 text-right">← desliza para ver acciones</div>
+                        </div>
+                    </div>`).join('');
+                initInvoiceCardSwipe(cardsBody);
+            }
         }
 
         function openClientModal(id = null) {
@@ -12097,6 +12148,37 @@
                     </td>
                 </tr>`;
             }).join('');
+            // Vista móvil tarjetas swipe
+            const wCardsBody = document.getElementById('workers-cards-body');
+            if (wCardsBody) {
+                wCardsBody.innerHTML = (appData.workers||[]).map(w => {
+                    const pendingInfo = getWorkerPendingSalary(w.id);
+                    const pendingColor = pendingInfo.pending > 0 ? '#ef4444' : '#22c55e';
+                    const pendingTxt = pendingInfo.pending > 0 ? pendingInfo.pending.toFixed(2)+'€ pendiente' : 'Al día ✓';
+                    return `
+                    <div class="invoice-card-wrap border-b last:border-0">
+                        <div class="invoice-card-actions">
+                            <button class="btn-pdf"    onclick="openSalaryPayment('${w.id}')"><i class="fas fa-money-bill fa-lg"></i>Pagar</button>
+                            <button class="btn-edit"   onclick="editWorker('${w.id}')"><i class="fas fa-edit fa-lg"></i>Editar</button>
+                            <button class="btn-delete" onclick="deleteWorker('${w.id}')"><i class="fas fa-trash fa-lg"></i>Borrar</button>
+                        </div>
+                        <div class="invoice-card-inner p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="font-bold text-gray-900 text-base">${w.name}</div>
+                                    <div class="text-sm text-gray-500 mt-0.5">${w.role||'-'} · ${(w.rate||0).toFixed(2)}€/h</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">${w.phone||''}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-sm" style="color:${pendingColor}">${pendingTxt}</div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-gray-300 mt-2 text-right">← desliza para ver acciones</div>
+                        </div>
+                    </div>`;
+                }).join('');
+                initInvoiceCardSwipe(wCardsBody);
+            }
         }
 
         function openWorkerModal(id = null) {
@@ -13752,15 +13834,19 @@
         // ==================== PRESUPUESTOS ====================
         function renderBudgetsTable() {
             const tbody = document.getElementById('budgets-table-body');
+            const cardsBody = document.getElementById('budgets-cards-body');
             if (!tbody) return;
             const budgets = appData.budgets || [];
             if (budgets.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay presupuestos</td></tr>';
+                if (cardsBody) cardsBody.innerHTML = '<div class="p-4 text-center text-gray-400">No hay presupuestos</div>';
                 return;
             }
             const statusLabels = { pending: 'Pendiente', accepted: 'Aceptado', rejected: 'Rechazado' };
             const statusColors = { pending: 'bg-yellow-100 text-yellow-800', accepted: 'bg-green-100 text-green-800', rejected: 'bg-red-100 text-red-800' };
-            tbody.innerHTML = budgets.slice().reverse().map(b => {
+            const statusDot   = { pending: '#f59e0b', accepted: '#22c55e', rejected: '#ef4444' };
+            const rows = budgets.slice().reverse();
+            tbody.innerHTML = rows.map(b => {
                 const client = appData.clients.find(c => c.id === b.clientId);
                 let auditBadge = '';
                 if (b.modifiedBy || b.modifiedAt) {
@@ -13789,6 +13875,41 @@
                     </td>
                 </tr>`;
             }).join('');
+            // Vista móvil: tarjetas con swipe
+            if (cardsBody) {
+                cardsBody.innerHTML = rows.map(b => {
+                    const client = appData.clients.find(c => c.id === b.clientId);
+                    const dot = statusDot[b.status] || statusDot.pending;
+                    const lbl = statusLabels[b.status] || b.status;
+                    return `
+                    <div class="invoice-card-wrap border-b last:border-0">
+                        <div class="invoice-card-actions">
+                            <button class="btn-pdf"    onclick="viewBudgetPDF('${b.id}')"><i class="fas fa-eye fa-lg"></i>Ver</button>
+                            <button class="btn-edit"   onclick="editBudget('${b.id}')"><i class="fas fa-pencil-alt fa-lg"></i>Editar</button>
+                            <button class="btn-estado" onclick="changeBudgetStatus('${b.id}')"><i class="fas fa-check-circle fa-lg"></i>Estado</button>
+                            <button class="btn-delete" onclick="deleteBudget('${b.id}')"><i class="fas fa-trash fa-lg"></i>Borrar</button>
+                        </div>
+                        <div class="invoice-card-inner p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="font-bold text-gray-900 text-base">${b.number || 'PRE-' + b.id}</div>
+                                    <div class="text-sm text-gray-500 mt-0.5">${client ? client.name : 'Sin cliente'}</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">${new Date(b.date).toLocaleDateString('es-ES')}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-green-600 text-xl">${parseFloat(b.total||0).toFixed(2)}€</div>
+                                    <div class="flex items-center gap-1 justify-end mt-1">
+                                        <span style="width:8px;height:8px;border-radius:50%;background:${dot};display:inline-block"></span>
+                                        <span class="text-xs text-gray-500">${lbl}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-gray-300 mt-2 text-right">← desliza para ver acciones</div>
+                        </div>
+                    </div>`;
+                }).join('');
+                initInvoiceCardSwipe(cardsBody);
+            }
         }
 
         function addBudgetItem() {

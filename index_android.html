@@ -219,7 +219,14 @@
         .sidebar-item:hover { background-color: #374151; }
         .sidebar-item.active { background-color: #1f2937; border-left: 3px solid #3b82f6; }
         /* Drag & drop para filas de artículos */
-        .item-row-draggable { cursor: default; transition: background 0.15s; }
+        .invoice-card-wrap { position:relative; overflow:hidden; }
+        .invoice-card-inner { transition:transform .25s ease; will-change:transform; background:#fff; position:relative; z-index:1; }
+        .invoice-card-actions { position:absolute; right:0; top:0; height:100%; display:flex; align-items:stretch; z-index:0; }
+        .invoice-card-actions button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:0 18px; border:none; font-size:11px; font-weight:700; cursor:pointer; color:#fff; }
+        .invoice-card-actions .btn-edit   { background:#3b82f6; }
+        .invoice-card-actions .btn-estado { background:#22c55e; }
+        .invoice-card-actions .btn-pdf    { background:#6366f1; }
+        .invoice-card-actions .btn-delete { background:#ef4444; }
         .item-row-draggable.dragging { opacity: 0.4; background: #e0e7ff !important; }
         .item-row-draggable.drag-over { border-top: 2px solid #6366f1 !important; background: #f0f4ff !important; }
         .drag-handle { cursor: grab; color: #9ca3af; padding: 0 4px; display:flex; align-items:center; justify-content:center; touch-action: none; }
@@ -1093,23 +1100,25 @@
                     </div>
                     <div class="flex justify-between items-center">
                         <button onclick="executeInvoiceSearch()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2">
-                            <i class="fas fa-search"></i> Ejecutar Búsqueda
+                            <i class="fas fa-search"></i> <span class="hidden sm:inline">Ejecutar </span>Búsqueda
                         </button>
-                        <div class="flex gap-2">
-                            <button onclick="viewInvoiceSearchResults()" class="text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1 px-3 py-2 border rounded-lg hover:bg-blue-50">
-                                <i class="fas fa-eye"></i> Visualizar
+                        <div class="flex gap-1 flex-wrap justify-end">
+                            <button onclick="viewInvoiceSearchResults()" class="text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1 px-2 py-2 border rounded-lg hover:bg-blue-50">
+                                <i class="fas fa-eye"></i><span class="hidden sm:inline ml-1">Visualizar</span>
                             </button>
-                            <button onclick="exportInvoiceSearchPDF()" class="text-green-600 hover:text-green-800 text-sm flex items-center gap-1 px-3 py-2 border rounded-lg hover:bg-green-50">
-                                <i class="fas fa-file-pdf"></i> PDF
+                            <button onclick="exportInvoiceSearchPDF()" class="text-green-600 hover:text-green-800 text-sm flex items-center gap-1 px-2 py-2 border rounded-lg hover:bg-green-50">
+                                <i class="fas fa-file-pdf"></i><span class="hidden sm:inline ml-1">PDF</span>
                             </button>
-                            <button onclick="clearInvoiceSearch()" class="text-gray-600 hover:text-gray-800 text-sm px-3 py-2 border rounded-lg hover:bg-gray-50">
-                                <i class="fas fa-times"></i> Limpiar
+                            <button onclick="clearInvoiceSearch()" class="text-gray-600 hover:text-gray-800 text-sm px-2 py-2 border rounded-lg hover:bg-gray-50">
+                                <i class="fas fa-times"></i><span class="hidden sm:inline ml-1">Limpiar</span>
                             </button>
                         </div>
                     </div>
                 </div>
                 
                 <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <!-- Vista escritorio: tabla normal -->
+                    <div class="hidden md:block">
                     <table class="w-full">
                         <thead class="bg-gray-50">
                             <tr>
@@ -1125,6 +1134,11 @@
                             <tr><td colspan="6" class="p-4 text-center text-gray-400">Cargando...</td></tr>
                         </tbody>
                     </table>
+                    </div>
+                    <!-- Vista móvil: tarjetas -->
+                    <div class="md:hidden" id="invoices-cards-body">
+                        <div class="p-4 text-center text-gray-400">Cargando...</div>
+                    </div>
                 </div>
             </section>
             
@@ -4474,6 +4488,139 @@
 
             <section id="section-diario-obra" class="hidden"></section>
             <section id="section-control-calidad" class="hidden"></section>
+
+            <!-- ══════════ SECCIÓN: ALERTAS WHATSAPP (iOS/Android) ══════════ -->
+            <section id="section-whatsapp-alertas" class="hidden" style="padding:0;position:absolute;inset:0;overflow:hidden">
+              <div id="wa2-root-ios" style="height:100%;display:flex;flex-direction:column;background:#0d1117;color:#e6edf3;font-family:system-ui,sans-serif;overflow:hidden">
+
+                <!-- Tabs de navegación móvil -->
+                <div style="display:flex;border-bottom:1px solid #30363d;background:#161b22;flex-shrink:0">
+                  <button id="wa2-tab-config-btn" onclick="wa2SwitchTab('config')" style="flex:1;padding:12px 8px;font-size:12px;font-weight:600;border:none;background:transparent;color:#25d366;border-bottom:2px solid #25d366;cursor:pointer">
+                    <i class="fas fa-cog" style="margin-right:4px"></i>Config
+                  </button>
+                  <button id="wa2-tab-alertas-btn" onclick="wa2SwitchTab('alertas')" style="flex:1;padding:12px 8px;font-size:12px;font-weight:600;border:none;background:transparent;color:#8b949e;border-bottom:2px solid transparent;cursor:pointer">
+                    <i class="fas fa-bell" style="margin-right:4px"></i>Alertas
+                  </button>
+                  <button id="wa2-tab-chat-btn" onclick="wa2SwitchTab('chat')" style="flex:1;padding:12px 8px;font-size:12px;font-weight:600;border:none;background:transparent;color:#8b949e;border-bottom:2px solid transparent;cursor:pointer">
+                    <i class="fab fa-whatsapp" style="margin-right:4px"></i>Chat
+                  </button>
+                </div>
+
+                <!-- TAB: Configuración -->
+                <div id="wa2-tab-config" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px">
+
+                  <!-- CallMeBot -->
+                  <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px">
+                    <div style="font-size:10px;font-family:monospace;color:#484f58;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">⚙ CallMeBot</div>
+                    <div style="margin-bottom:10px">
+                      <label style="display:block;font-size:11px;color:#8b949e;margin-bottom:4px;font-family:monospace">Número WhatsApp</label>
+                      <input type="tel" id="wa2-phone" placeholder="+34699000000" style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3;font-size:14px;padding:10px 12px;outline:none;box-sizing:border-box">
+                    </div>
+                    <div>
+                      <label style="display:block;font-size:11px;color:#8b949e;margin-bottom:4px;font-family:monospace">API Key</label>
+                      <input type="text" id="wa2-apikey" placeholder="1234567" style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3;font-size:14px;padding:10px 12px;outline:none;box-sizing:border-box">
+                    </div>
+                  </div>
+
+                  <!-- Envío automático diario -->
+                  <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px">
+                    <div style="font-size:10px;font-family:monospace;color:#484f58;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">⏰ Envío automático diario</div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                      <span style="font-size:13px;color:#e6edf3">Activar envío diario</span>
+                      <div id="wa2-auto-sw-wrap" onclick="wa2ToggleAuto()" style="width:44px;height:24px;background:#484f58;border-radius:12px;position:relative;cursor:pointer;transition:background .2s">
+                        <div id="wa2-auto-knob" style="position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .2s"></div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <label style="font-size:13px;color:#8b949e">Hora de envío:</label>
+                      <input type="time" id="wa2-hora-auto" value="08:00" style="background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#e6edf3;font-size:14px;padding:8px 10px;outline:none">
+                    </div>
+                    <div id="wa2-auto-status" style="font-size:11px;font-family:monospace;color:#25d366;margin-top:8px;min-height:16px"></div>
+                  </div>
+
+                  <!-- Tipos de alerta -->
+                  <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px">
+                    <div style="font-size:10px;font-family:monospace;color:#484f58;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">🔔 Tipos de alerta</div>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <div class="wa2-toggle active" id="wa2-tog-facturas" onclick="wa2Toggle('facturas')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">📄 Facturas sin cobrar</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                      <div class="wa2-toggle active" id="wa2-tog-proveedores" onclick="wa2Toggle('proveedores')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">🚛 Facturas proveedor</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                      <div class="wa2-toggle active" id="wa2-tog-obras" onclick="wa2Toggle('obras')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">🏗️ Obras en pérdidas</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                      <div class="wa2-toggle active" id="wa2-tog-presupuestos" onclick="wa2Toggle('presupuestos')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">📋 Presupuestos a vencer</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                      <div class="wa2-toggle active" id="wa2-tog-registro" onclick="wa2Toggle('registro')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">📅 Días sin registro</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                      <div class="wa2-toggle active" id="wa2-tog-recordatorios" onclick="wa2Toggle('recordatorios')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">⏰ Recordatorios vencidos</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                      <div class="wa2-toggle active" id="wa2-tog-subcontratas" onclick="wa2Toggle('subcontratas')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(37,211,102,.08);border:1px solid #25d366;border-radius:8px;cursor:pointer">
+                        <span style="font-size:13px;color:#e6edf3">👷 Seguros subcontratas</span>
+                        <div class="wa2-sw" style="width:36px;height:20px;background:#25d366;border-radius:10px;position:relative;flex-shrink:0"><div style="position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;transform:translateX(16px)"></div></div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:12px">
+                      <label style="font-size:13px;color:#8b949e">Avisar con</label>
+                      <input type="number" id="wa2-dias-aviso" value="7" min="1" max="60" style="width:55px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:14px;padding:6px 8px;text-align:center">
+                      <label style="font-size:13px;color:#8b949e">días antes</label>
+                    </div>
+                  </div>
+
+                  <!-- Botones acción -->
+                  <div style="display:flex;gap:10px;padding-bottom:16px">
+                    <button onclick="window.wa2Analyze(false)" style="flex:1;padding:14px;border-radius:10px;border:1px solid #30363d;background:transparent;color:#8b949e;font-size:14px;font-weight:600;cursor:pointer">
+                      <i class="fas fa-sync-alt" style="margin-right:6px"></i>Analizar
+                    </button>
+                    <button onclick="window.wa2SendNow()" style="flex:1;padding:14px;border-radius:10px;border:none;background:#25d366;color:#000;font-size:14px;font-weight:700;cursor:pointer">
+                      <i class="fab fa-whatsapp" style="margin-right:6px"></i>Enviar ahora
+                    </button>
+                  </div>
+                  <div id="wa2-send-status" style="font-size:12px;font-family:monospace;color:#8b949e;text-align:center;margin-top:-8px;min-height:16px"></div>
+                  <div id="wa2-sent-ok" style="display:none;font-size:12px;font-family:monospace;color:#25d366;text-align:center">✅ Enviado correctamente</div>
+                </div>
+
+                <!-- TAB: Alertas -->
+                <div id="wa2-tab-alertas" style="flex:1;overflow-y:auto;padding:14px;display:none">
+                  <div id="wa2-alerts-list" style="display:flex;flex-direction:column;gap:8px">
+                    <div style="text-align:center;padding:40px 16px;color:#484f58;font-size:14px">
+                      <div style="font-size:40px;margin-bottom:12px;opacity:.4">🔍</div>
+                      <div>Ve a Config y pulsa <strong style="color:#e6edf3">Analizar</strong></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB: Chat -->
+                <div id="wa2-tab-chat" style="flex:1;display:none;flex-direction:column;overflow:hidden">
+                  <div id="wa2-chat-messages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px">
+                    <div style="display:flex;align-items:center;gap:8px;color:#484f58;font-size:10px;font-family:monospace" id="wa2-day-sep">
+                      <div style="flex:1;height:1px;background:#30363d"></div>HOY<div style="flex:1;height:1px;background:#30363d"></div>
+                    </div>
+                  </div>
+                  <div style="background:#161b22;border-top:1px solid #30363d;padding:12px;display:flex;gap:10px;align-items:flex-end;flex-shrink:0">
+                    <div style="flex:1;background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:10px 14px">
+                      <textarea id="wa2-chat-input" rows="1" placeholder="Escribe un mensaje... se enviará a WhatsApp" oninput="wa2AutoResize(this)" style="width:100%;background:transparent;border:none;color:#e6edf3;font-size:14px;resize:none;outline:none;max-height:100px;min-height:22px;font-family:system-ui"></textarea>
+                    </div>
+                    <button onclick="window.wa2SendChat()" style="width:46px;height:46px;background:#25d366;border:none;border-radius:10px;color:#000;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                      <i class="fas fa-paper-plane"></i>
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+            <!-- ══════════ FIN SECCIÓN WHATSAPP ALERTAS ══════════ -->
 </main>
     </div>
     
@@ -6387,6 +6534,14 @@
         function showSection(sectionName) {
             document.querySelectorAll('main > [id^="section-"]').forEach(s => s.classList.add('hidden'));
             document.getElementById(`section-${sectionName}`)?.classList.remove('hidden');
+
+            // WhatsApp gestiona su propio scroll internamente
+            const mainEl = document.querySelector('main');
+            if (sectionName === 'whatsapp-alertas') {
+                if (mainEl) { mainEl.style.overflow = 'hidden'; mainEl.style.position = 'relative'; }
+            } else {
+                if (mainEl) { mainEl.style.overflow = ''; mainEl.style.position = ''; }
+            }
             
             document.querySelectorAll('.topnav-item, .sidebar-item').forEach(i => i.classList.remove('active'));
             document.getElementById(`nav-${sectionName}`)?.classList.add('active');
@@ -6646,6 +6801,22 @@
                     break;
                 case 'control-calidad':
                     document.getElementById('section-control-calidad').innerHTML = renderControlCalidadSection();
+                    break;
+                case 'whatsapp-alertas':
+                    setTimeout(() => {
+                        if (typeof window.wa2LoadCfg === 'function') {
+                            window.wa2LoadCfg();
+                            window.wa2LoadChat();
+                            if (appData) window.wa2Analyze(false);
+                            ['wa2-phone','wa2-apikey','wa2-dias-aviso','wa2-hora-auto'].forEach(id => {
+                                const el = document.getElementById(id);
+                                if (el && !el._wa2bound) {
+                                    el._wa2bound = true;
+                                    el.addEventListener('change', window.wa2SaveCfg);
+                                }
+                            });
+                        }
+                    }, 150);
                     break;
             }
         }
@@ -7716,6 +7887,321 @@
                     }).join('')}
                 </div>`;
         }
+
+        // ==================== MÓDULO ALERTAS WHATSAPP (iOS/Android) ====================
+        (function() {
+            const WA2_CFG_KEY  = 'obramanager_whatsapp_cfg_v1';
+            const WA2_CHAT_KEY = 'obramanager_whatsapp_chat_v1';
+            let wa2Toggles = { facturas:true, proveedores:true, obras:true, presupuestos:true, registro:true, recordatorios:true, subcontratas:true };
+            let wa2ChatMsgs = [];
+            let wa2AutoEnabled = false;
+            let wa2AutoTimer = null;
+            let wa2CurrentTab = 'config';
+
+            // ── Tab switching ──
+            window.wa2SwitchTab = function(tab) {
+                wa2CurrentTab = tab;
+                ['config','alertas','chat'].forEach(t => {
+                    const panel = document.getElementById('wa2-tab-' + t);
+                    const btn   = document.getElementById('wa2-tab-' + t + '-btn');
+                    if (!panel || !btn) return;
+                    const active = t === tab;
+                    panel.style.display = active ? (t === 'chat' ? 'flex' : 'flex') : 'none';
+                    btn.style.color = active ? '#25d366' : '#8b949e';
+                    btn.style.borderBottomColor = active ? '#25d366' : 'transparent';
+                });
+                if (tab === 'chat') wa2ScrollChat();
+            };
+
+            // ── Config ──
+            function wa2LoadCfg() {
+                try {
+                    const c = JSON.parse(localStorage.getItem(WA2_CFG_KEY) || '{}');
+                    const ph = document.getElementById('wa2-phone');
+                    const ak = document.getElementById('wa2-apikey');
+                    const da = document.getElementById('wa2-dias-aviso');
+                    const ha = document.getElementById('wa2-hora-auto');
+                    if (ph && c.phone)     ph.value = c.phone;
+                    if (ak && c.apikey)    ak.value = c.apikey;
+                    if (da && c.diasAviso) da.value = c.diasAviso;
+                    if (ha && c.horaAuto)  ha.value = c.horaAuto;
+                    if (c.toggles) wa2Toggles = { ...wa2Toggles, ...c.toggles };
+                    wa2AutoEnabled = !!c.autoEnabled;
+                    Object.keys(wa2Toggles).forEach(k => wa2RefreshToggleUI(k));
+                    wa2RefreshAutoUI();
+                    wa2ScheduleAuto();
+                } catch(e) {}
+            }
+            function wa2SaveCfg() {
+                try {
+                    const ph = document.getElementById('wa2-phone');
+                    const ak = document.getElementById('wa2-apikey');
+                    const da = document.getElementById('wa2-dias-aviso');
+                    const ha = document.getElementById('wa2-hora-auto');
+                    localStorage.setItem(WA2_CFG_KEY, JSON.stringify({
+                        phone: ph?.value||'', apikey: ak?.value||'',
+                        toggles: wa2Toggles, diasAviso: da?.value||'7',
+                        horaAuto: ha?.value||'08:00', autoEnabled: wa2AutoEnabled
+                    }));
+                    wa2ScheduleAuto();
+                } catch(e) {}
+            }
+            window.wa2SaveCfg = wa2SaveCfg;
+            window.wa2LoadCfg = wa2LoadCfg;
+
+            function wa2RefreshToggleUI(k) {
+                const el = document.getElementById('wa2-tog-' + k);
+                if (!el) return;
+                const on = wa2Toggles[k];
+                el.style.background  = on ? 'rgba(37,211,102,.08)' : '#0d1117';
+                el.style.borderColor = on ? '#25d366' : '#30363d';
+                const sw   = el.querySelector('.wa2-sw');
+                const knob = el.querySelector('.wa2-sw div');
+                if (sw)   sw.style.background = on ? '#25d366' : '#484f58';
+                if (knob) knob.style.transform = on ? 'translateX(16px)' : 'translateX(0)';
+                const lbl = el.querySelector('span');
+                if (lbl) lbl.style.color = on ? '#e6edf3' : '#8b949e';
+            }
+            function wa2RefreshAutoUI() {
+                const wrap  = document.getElementById('wa2-auto-sw-wrap');
+                const knob  = document.getElementById('wa2-auto-knob');
+                const status = document.getElementById('wa2-auto-status');
+                if (wrap)  wrap.style.background = wa2AutoEnabled ? '#25d366' : '#484f58';
+                if (knob)  knob.style.transform  = wa2AutoEnabled ? 'translateX(20px)' : 'translateX(0)';
+                const hora = document.getElementById('wa2-hora-auto')?.value || '08:00';
+                if (status) status.textContent = wa2AutoEnabled ? `✅ Se enviará cada día a las ${hora}` : '';
+            }
+            window.wa2ToggleAuto = function() {
+                wa2AutoEnabled = !wa2AutoEnabled;
+                wa2RefreshAutoUI();
+                wa2SaveCfg();
+            };
+
+            // ── Envío automático diario ──
+            function wa2ScheduleAuto() {
+                if (wa2AutoTimer) clearTimeout(wa2AutoTimer);
+                if (!wa2AutoEnabled) return;
+                const hora = document.getElementById('wa2-hora-auto')?.value || localStorage.getItem('wa2_hora') || '08:00';
+                const [hh, mm] = hora.split(':').map(Number);
+                const now  = new Date();
+                const next = new Date(now);
+                next.setHours(hh, mm, 0, 0);
+                if (next <= now) next.setDate(next.getDate() + 1);
+                const ms = next - now;
+                wa2AutoTimer = setTimeout(() => {
+                    // Comprobar si hoy ya se envió
+                    const lastSent = localStorage.getItem('wa2_last_auto_sent');
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    if (lastSent !== todayStr) {
+                        if (appData) wa2DoAnalyze(true);
+                        localStorage.setItem('wa2_last_auto_sent', todayStr);
+                    }
+                    wa2ScheduleAuto(); // replanificar para mañana
+                }, ms);
+            }
+
+            // ── Chat ──
+            function wa2LoadChat() {
+                try {
+                    wa2ChatMsgs = JSON.parse(localStorage.getItem(WA2_CHAT_KEY) || '[]');
+                    const c = document.getElementById('wa2-chat-messages');
+                    if (c) {
+                        c.innerHTML = `<div style="display:flex;align-items:center;gap:8px;color:#484f58;font-size:10px;font-family:monospace" id="wa2-day-sep"><div style="flex:1;height:1px;background:#30363d"></div>HOY<div style="flex:1;height:1px;background:#30363d"></div></div>`;
+                    }
+                    wa2ChatMsgs.forEach(m => wa2RenderBubble(m));
+                    wa2ScrollChat();
+                } catch(e) { wa2ChatMsgs = []; }
+            }
+            window.wa2LoadChat = wa2LoadChat;
+
+            function wa2SaveChat() {
+                try { localStorage.setItem(WA2_CHAT_KEY, JSON.stringify(wa2ChatMsgs.slice(-200))); } catch(e) {}
+            }
+
+            function wa2RenderBubble(msg) {
+                const container = document.getElementById('wa2-chat-messages');
+                if (!container) return;
+                const wrap = document.createElement('div');
+                wrap.style.cssText = `display:flex;flex-direction:column;max-width:82%;${msg.dir==='out'?'align-self:flex-end;align-items:flex-end':'align-self:flex-start;align-items:flex-start'}`;
+                if (msg.dir === 'in') {
+                    const sn = document.createElement('div');
+                    sn.style.cssText = 'font-size:11px;font-family:monospace;color:#25d366;margin-bottom:3px;padding:0 4px';
+                    sn.textContent = msg.sender || 'ObraManager Bot';
+                    wrap.appendChild(sn);
+                }
+                const bubble = document.createElement('div');
+                bubble.style.cssText = `padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.5;word-break:break-word;white-space:pre-wrap;${msg.dir==='out'?'background:#1a3a26;border-bottom-right-radius:3px':'background:#1f2d3d;border-bottom-left-radius:3px'}`;
+                if (msg.isAlert && msg.lines) {
+                    bubble.style.background = '#21262d';
+                    bubble.style.border = '1px solid #30363d';
+                    bubble.style.fontFamily = 'monospace';
+                    bubble.style.fontSize = '12px';
+                    bubble.innerHTML = msg.lines.map(line => {
+                        let color = '#e6edf3';
+                        if (line.startsWith('🔔') || line.startsWith('✅')) color = '#25d366';
+                        else if (line.startsWith('─')) color = '#484f58';
+                        else if (line.startsWith('  •') || line.startsWith('• ')) color = '#8b949e';
+                        return `<div style="padding:1px 0;color:${color}">${line.replace(/\*/g,'')}</div>`;
+                    }).join('');
+                } else {
+                    bubble.textContent = msg.text || '';
+                    bubble.style.color = '#e6edf3';
+                }
+                wrap.appendChild(bubble);
+                const meta = document.createElement('div');
+                meta.style.cssText = 'font-size:10px;font-family:monospace;color:#484f58;margin-top:3px;padding:0 4px';
+                meta.textContent = msg.time;
+                wrap.appendChild(meta);
+                container.appendChild(wrap);
+            }
+
+            function wa2ScrollChat() {
+                const c = document.getElementById('wa2-chat-messages');
+                if (c) setTimeout(() => { c.scrollTop = c.scrollHeight; }, 50);
+            }
+
+            // ── Análisis de alertas ──
+            function wa2DoAnalyze(send) {
+                if (!appData) return null;
+                const today = new Date();
+                const todayStr = today.toISOString().split('T')[0];
+                const diasAviso = parseInt(document.getElementById('wa2-dias-aviso')?.value) || 7;
+                const empresa = appData.company?.name || 'ObraManager';
+                const alertItems = [], lines = [];
+
+                lines.push(`🔔 *ObraManager Pro — ${empresa}*`);
+                lines.push(today.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }));
+                lines.push('─────────────────');
+
+                if (wa2Toggles.facturas) {
+                    const pending = (appData.invoices||[]).filter(inv => {
+                        if (inv.status==='paid'||inv.status==='cancelled'||!inv.date) return false;
+                        return Math.floor((today-new Date(inv.date+'T12:00:00'))/86400000) >= diasAviso;
+                    });
+                    if (pending.length) {
+                        lines.push(`📄 *${pending.length} factura(s) cliente sin cobrar:*`);
+                        pending.slice(0,5).forEach(inv => {
+                            const days=Math.floor((today-new Date(inv.date+'T12:00:00'))/86400000);
+                            const cn=inv.clientName||(appData.clients||[]).find(c=>c.id===inv.clientId)?.name||'Cliente';
+                            lines.push(`  • ${inv.number} — ${cn} — ${parseFloat(inv.total||0).toFixed(0)}€ (${days}d)`);
+                            alertItems.push({sev:days>60?'high':days>30?'med':'low',ico:'📄',title:`${inv.number} — ${cn}`,sub:`${parseFloat(inv.total||0).toFixed(0)}€ · ${days} días sin cobrar`});
+                        });
+                        if (pending.length>5) lines.push(`  ...y ${pending.length-5} más`);
+                    }
+                }
+                if (wa2Toggles.proveedores) {
+                    const docs=(appData.albProvDocs||[]).filter(d=>!d.paid&&d.type==='factura'&&d.date);
+                    if (docs.length) {
+                        lines.push(`🚛 *${docs.length} factura(s) proveedor pendiente(s):*`);
+                        docs.slice(0,5).forEach(d=>{const days=Math.floor((today-new Date(d.date+'T12:00:00'))/86400000);const total=(d.lineas||[]).reduce((s,l)=>s+(parseFloat(l.subtotal)||0),0);lines.push(`  • ${d.docnum} — ${d.providerName} — ${total.toFixed(0)}€ (${days}d)`);alertItems.push({sev:days>30?'high':'med',ico:'🚛',title:`${d.docnum} — ${d.providerName}`,sub:`${total.toFixed(0)}€ · ${days} días`});});
+                    }
+                }
+                if (wa2Toggles.obras) {
+                    (appData.worksites||[]).filter(w=>w.status==='active').forEach(ws=>{
+                        const facturado=(appData.invoices||[]).filter(i=>i.workSiteId===ws.id).reduce((s,i)=>s+parseFloat(i.total||0),0);
+                        let gasto=0;
+                        Object.values(appData.dailyRecords||{}).forEach(rec=>{if(!(rec.workSiteIds||[rec.workSiteId]).includes(ws.id))return;gasto+=(parseFloat(rec.totalLabor)||0)+(parseFloat(rec.totalMaterials)||0)+(parseFloat(rec.totalPurchaseInvoices)||0)+(parseFloat(rec.totalExpenses)||0);});
+                        const margen=facturado-gasto;
+                        if (facturado>0&&margen<0){lines.push(`🏗️ *Obra en pérdidas: ${ws.name}*`);lines.push(`  Pérdida: ${Math.abs(margen).toFixed(0)}€`);alertItems.push({sev:'high',ico:'🏗️',title:ws.name,sub:`En pérdidas: -${Math.abs(margen).toFixed(0)}€`});}
+                        else if(ws.budget>0&&(gasto/ws.budget)>=0.9&&margen>=0){const pct=Math.round(gasto/ws.budget*100);lines.push(`⚠️ ${ws.name} — ${pct}% presupuesto gastado`);alertItems.push({sev:'med',ico:'⚠️',title:ws.name,sub:`Presupuesto ${pct}% gastado`});}
+                    });
+                }
+                if (wa2Toggles.presupuestos) {
+                    const bgets=(appData.budgets||[]).filter(b=>{if(b.status==='accepted'||b.status==='rejected'||!b.date)return false;const validity=parseInt(b.validity)||30;const daysLeft=Math.ceil((new Date(b.date+'T12:00:00').getTime()+validity*86400000-today)/86400000);return daysLeft>=0&&daysLeft<=diasAviso;});
+                    if(bgets.length){lines.push(`📋 *${bgets.length} presupuesto(s) próximos a vencer:*`);bgets.forEach(b=>{const validity=parseInt(b.validity)||30;const daysLeft=Math.ceil((new Date(b.date+'T12:00:00').getTime()+validity*86400000-today)/86400000);const cn=b.clientName||(appData.clients||[]).find(c=>c.id===b.clientId)?.name||'Cliente';lines.push(`  • ${b.number} — ${cn} — vence en ${daysLeft}d`);alertItems.push({sev:daysLeft<=2?'high':'med',ico:'📋',title:`${b.number} — ${cn}`,sub:`Vence en ${daysLeft} días`});});}
+                }
+                if (wa2Toggles.registro) {
+                    const filled=new Set(Object.keys(appData.dailyRecords||{}));const missing=[];const chk=new Date(today);
+                    for(let i=0;i<30&&missing.length<7;i++){chk.setDate(chk.getDate()-1);if(chk.getDay()===0)continue;const ds=chk.toISOString().split('T')[0];if(!filled.has(ds))missing.push(ds);}
+                    if(missing.length){lines.push(`📅 *${missing.length} día(s) sin rellenar (4 semanas):*`);missing.slice(0,4).forEach(d=>{const lbl=new Date(d+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});lines.push(`  • ${lbl}`);});if(missing.length>4)lines.push(`  ...y ${missing.length-4} más`);alertItems.push({sev:missing.length>5?'med':'low',ico:'📅',title:`${missing.length} días sin registro diario`,sub:`Último: ${missing[0]}`});}
+                }
+                if (wa2Toggles.recordatorios) {
+                    const ts2=new Date(today);ts2.setDate(ts2.getDate()+2);
+                    const recs=(appData.recordatorios||[]).filter(r=>!r.done&&r.fecha<=ts2.toISOString().split('T')[0]);
+                    if(recs.length){lines.push(`⏰ *${recs.length} recordatorio(s) pendiente(s):*`);recs.slice(0,4).forEach(r=>{const lbl=new Date(r.fecha+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});lines.push(`  • ${r.titulo} (${lbl})`);alertItems.push({sev:r.fecha<todayStr?'high':'low',ico:'⏰',title:r.titulo,sub:lbl});});}
+                }
+                if (wa2Toggles.subcontratas) {
+                    const in60=new Date(today);in60.setDate(in60.getDate()+60);const in60s=in60.toISOString().split('T')[0];
+                    const subs=(appData.subcontratas||[]).filter(s=>(s.seguroVence&&s.seguroVence<=in60s)||(s.ssVence&&s.ssVence<todayStr));
+                    if(subs.length){lines.push(`👷 *${subs.length} subcontrata(s) con seguros:*`);subs.slice(0,3).forEach(s=>{lines.push(`  • ${s.nombre}${s.seguroVence?' — '+s.seguroVence:''}`);alertItems.push({sev:s.seguroVence<todayStr?'high':'med',ico:'👷',title:s.nombre,sub:`Seguro: ${s.seguroVence||'N/A'}`});});}
+                }
+
+                if (alertItems.length===0) { lines.push('✅ Sin alertas. Todo en orden.'); alertItems.push({sev:'ok',ico:'✅',title:'Todo en orden',sub:'No hay alertas'}); }
+
+                wa2RenderAlerts(alertItems);
+                if (send) { wa2SendViaBot(lines.join('\n')); wa2AddAlertBubble(lines); }
+                return lines.join('\n');
+            }
+
+            function wa2RenderAlerts(items) {
+                const c = document.getElementById('wa2-alerts-list');
+                if (!c) return;
+                const sevColor = { high:'#ef4444', med:'#f59e0b', low:'#3b82f6', ok:'#25d366' };
+                c.innerHTML = items.map(a => `
+                    <div style="display:flex;gap:12px;padding:12px;background:#161b22;border:1px solid #30363d;border-left:3px solid ${sevColor[a.sev]||'#484f58'};border-radius:10px">
+                        <div style="font-size:20px;flex-shrink:0">${a.ico}</div>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-size:13px;font-weight:600;color:#e6edf3;line-height:1.4">${a.title}</div>
+                            <div style="font-size:12px;color:#8b949e;margin-top:2px;font-family:monospace">${a.sub}</div>
+                        </div>
+                    </div>`).join('');
+            }
+
+            async function wa2SendViaBot(text) {
+                const ph=(document.getElementById('wa2-phone')?.value||'').trim();
+                const ak=(document.getElementById('wa2-apikey')?.value||'').trim();
+                const st=document.getElementById('wa2-send-status');
+                const ok=document.getElementById('wa2-sent-ok');
+                if (!ph||!ak) return;
+                let phone=ph.replace(/\s/g,'');
+                if (!phone.startsWith('+')) phone='+34'+phone.replace(/^0034/,'');
+                if (st) st.textContent='⏳ Enviando...';
+                const url=`https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(ak)}`;
+                try {
+                    await fetch(url,{mode:'no-cors'});
+                    if (st) st.textContent='';
+                    if (ok){ok.style.display='block';setTimeout(()=>{if(ok)ok.style.display='none';},4000);}
+                    wa2SaveCfg();
+                } catch(e) { if(st) st.textContent='❌ Error de red'; }
+            }
+
+            function wa2AddAlertBubble(lines) {
+                const time=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+                const msg={id:Date.now(),dir:'in',time,lines,isAlert:true,sender:'ObraManager Bot'};
+                wa2ChatMsgs.push(msg);
+                wa2RenderBubble(msg);
+                wa2SaveChat();
+                wa2ScrollChat();
+            }
+
+            // ── Globals ──
+            window.wa2Toggle = function(k) {
+                wa2Toggles[k]=!wa2Toggles[k];
+                wa2RefreshToggleUI(k);
+                wa2SaveCfg();
+                if(appData) wa2DoAnalyze(false);
+            };
+            window.wa2Analyze = function(send) { wa2DoAnalyze(send); };
+            window.wa2SendNow = function() { if(appData) wa2DoAnalyze(true); };
+            window.wa2SendChat = function() {
+                const inp=document.getElementById('wa2-chat-input');
+                const text=inp?.value.trim();
+                if (!text) return;
+                inp.value=''; inp.style.height='';
+                const time=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+                const msg={id:Date.now(),text,dir:'out',time,sender:'Tú'};
+                wa2ChatMsgs.push(msg);
+                wa2RenderBubble(msg);
+                wa2SaveChat();
+                wa2ScrollChat();
+                // Enviar también por WhatsApp
+                wa2SendViaBot(text);
+            };
+            window.wa2AutoResize = function(el) {
+                el.style.height='';
+                el.style.height=Math.min(el.scrollHeight,100)+'px';
+            };
+        })();
 
         // ==================== RENTABILIDAD POR OBRA ====================
 
@@ -12839,15 +13325,20 @@
         // ==================== FACTURAS ====================
         function renderInvoicesTable() {
             const tbody = document.getElementById('invoices-table-body');
+            const cardsBody = document.getElementById('invoices-cards-body');
             if (!tbody) return;
             const invoices = appData.invoices || [];
             if (invoices.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay facturas</td></tr>';
+                if (cardsBody) cardsBody.innerHTML = '<div class="p-4 text-center text-gray-400">No hay facturas</div>';
                 return;
             }
             const statusLabels = { pending: 'Pendiente', paid: 'Pagada', cancelled: 'Anulada' };
             const statusColors = { pending: 'bg-yellow-100 text-yellow-800', paid: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800' };
-            tbody.innerHTML = invoices.slice().reverse().map(inv => {
+            const statusDot   = { pending: '#f59e0b', paid: '#22c55e', cancelled: '#ef4444' };
+            const rows = invoices.slice().reverse();
+
+            tbody.innerHTML = rows.map(inv => {
                 const client = appData.clients.find(c => c.id === inv.clientId);
                 let auditBadge = '';
                 if (inv.modifiedBy || inv.modifiedAt) {
@@ -12876,6 +13367,106 @@
                     </td>
                 </tr>`;
             }).join('');
+
+            // ── Vista móvil: tarjetas con swipe ──
+            if (cardsBody) {
+                cardsBody.innerHTML = rows.map(inv => {
+                    const client = appData.clients.find(c => c.id === inv.clientId);
+                    const dot = statusDot[inv.status] || statusDot.pending;
+                    const lbl = statusLabels[inv.status] || inv.status;
+                    return `
+                    <div class="invoice-card-wrap border-b last:border-0" data-inv-id="${inv.id}">
+                        <div class="invoice-card-actions">
+                            <button class="btn-pdf"    onclick="viewInvoicePDF('${inv.id}')"><i class="fas fa-eye fa-lg"></i>Ver</button>
+                            <button class="btn-edit"   onclick="editInvoice('${inv.id}')"><i class="fas fa-pencil-alt fa-lg"></i>Editar</button>
+                            <button class="btn-estado" onclick="changeInvoiceStatus('${inv.id}')"><i class="fas fa-check-circle fa-lg"></i>Estado</button>
+                            <button class="btn-delete" onclick="deleteInvoice('${inv.id}')"><i class="fas fa-trash fa-lg"></i>Borrar</button>
+                        </div>
+                        <div class="invoice-card-inner p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="font-bold text-gray-900 text-base">${inv.number || 'FAC-' + inv.id}</div>
+                                    <div class="text-sm text-gray-500 mt-0.5">${client ? client.name : 'Sin cliente'}</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">${new Date(inv.date).toLocaleDateString('es-ES')}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-blue-600 text-xl">${parseFloat(inv.total||0).toFixed(2)}€</div>
+                                    <div class="flex items-center gap-1 justify-end mt-1">
+                                        <span style="width:8px;height:8px;border-radius:50%;background:${dot};display:inline-block"></span>
+                                        <span class="text-xs text-gray-500">${lbl}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-gray-300 mt-2 text-right">← desliza para ver acciones</div>
+                        </div>
+                    </div>`;
+                }).join('');
+                // Inicializar swipe en todas las tarjetas
+                initInvoiceCardSwipe(cardsBody);
+            }
+        }
+
+        // ── Swipe en tarjetas de facturas (móvil) ──
+        function initInvoiceCardSwipe(container) {
+            const SWIPE_OPEN  = -160; // px que se desplaza al abrir
+            const THRESHOLD   = 60;   // mínimo px para abrir/cerrar
+            let currentOpen = null;   // tarjeta actualmente abierta
+
+            container.querySelectorAll('.invoice-card-wrap').forEach(wrap => {
+                const inner = wrap.querySelector('.invoice-card-inner');
+                let startX = 0, startY = 0, currentX = 0, isDragging = false, isOpen = false;
+
+                inner.addEventListener('touchstart', e => {
+                    // Cerrar cualquier otra tarjeta abierta
+                    if (currentOpen && currentOpen !== inner) {
+                        currentOpen.style.transition = 'transform .25s ease';
+                        currentOpen.style.transform  = 'translateX(0)';
+                        currentOpen.closest('.invoice-card-wrap')._isOpen = false;
+                        currentOpen = null;
+                    }
+                    isOpen = !!wrap._isOpen;
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    currentX = isOpen ? SWIPE_OPEN : 0;
+                    isDragging = false;
+                    inner.style.transition = 'none';
+                }, { passive: true });
+
+                inner.addEventListener('touchmove', e => {
+                    const dx = e.touches[0].clientX - startX;
+                    const dy = e.touches[0].clientY - startY;
+                    if (!isDragging && Math.abs(dy) > Math.abs(dx)) return; // scroll vertical
+                    isDragging = true;
+                    e.preventDefault();
+                    const next = Math.max(SWIPE_OPEN, Math.min(0, currentX + dx));
+                    inner.style.transform = `translateX(${next}px)`;
+                }, { passive: false });
+
+                inner.addEventListener('touchend', e => {
+                    if (!isDragging) return;
+                    inner.style.transition = 'transform .25s ease';
+                    const dx = e.changedTouches[0].clientX - startX;
+                    if (!isOpen && dx < -THRESHOLD) {
+                        inner.style.transform = `translateX(${SWIPE_OPEN}px)`;
+                        wrap._isOpen = true; currentOpen = inner;
+                    } else if (isOpen && dx > THRESHOLD) {
+                        inner.style.transform = 'translateX(0)';
+                        wrap._isOpen = false; if (currentOpen === inner) currentOpen = null;
+                    } else {
+                        inner.style.transform = isOpen ? `translateX(${SWIPE_OPEN}px)` : 'translateX(0)';
+                    }
+                }, { passive: true });
+            });
+
+            // Cerrar al tocar fuera
+            document.addEventListener('touchstart', e => {
+                if (currentOpen && !currentOpen.closest('.invoice-card-wrap').contains(e.target)) {
+                    currentOpen.style.transition = 'transform .25s ease';
+                    currentOpen.style.transform  = 'translateX(0)';
+                    currentOpen.closest('.invoice-card-wrap')._isOpen = false;
+                    currentOpen = null;
+                }
+            }, { passive: true });
         }
 
         // ── Drag & drop reordenación de artículos en factura/presupuesto ──
@@ -18451,6 +19042,7 @@ ${_printBase}</style></head><body>
    { id: 'albaranes-entrega', label: 'Albaranes Entrega',   icon: 'fas fa-dolly',                color: 'text-violet-400' },
    { id: 'diario-obra',      label: 'Diario de Obra',        icon: 'fas fa-book-open',            color: 'text-amber-400' },
    { id: 'control-calidad',  label: 'Control de Calidad',    icon: 'fas fa-clipboard-check',      color: 'text-green-400' },
+   { id: 'whatsapp-alertas', label: 'Alertas WhatsApp',      icon: 'fab fa-whatsapp',             color: 'text-green-400' },
         ];
 
         const DEFAULT_MENU_STRUCTURE = [
@@ -18481,6 +19073,10 @@ ${_printBase}</style></head><body>
             {
                 id: 'cat_finanzas', label: 'Finanzas', icon: 'fas fa-coins', color: '#3b82f6',
                 items: ['treasury', 'cashflow', 'trimestral', 'rentabilidad', 'prevision', 'conciliacion']
+            },
+            {
+                id: 'cat_whatsapp', label: 'WhatsApp', icon: 'fab fa-whatsapp', color: '#25d366',
+                items: ['whatsapp-alertas']
             },
             {
                 id: 'cat_sistema', label: 'Sistema', icon: 'fas fa-cog', color: '#6b7280',
@@ -29287,6 +29883,17 @@ if ('serviceWorker' in navigator) {
             // If there's only one user with no PIN, auto-login
             if (users.length === 1 && !users[0].pin) {
                 ulsEnterApp(users[0]);
+                // Mostrar aviso de que no hay PIN configurado
+                setTimeout(() => {
+                    const existing = document.getElementById('wa2-no-pin-toast');
+                    if (existing) return;
+                    const toast = document.createElement('div');
+                    toast.id = 'wa2-no-pin-toast';
+                    toast.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1f2937;color:#f9fafb;padding:10px 18px;border-radius:10px;font-size:13px;z-index:9999;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.4);max-width:300px';
+                    toast.innerHTML = '🔒 Sin PIN configurado — entra en <strong>Configuración → Usuarios</strong> para añadir un PIN de acceso';
+                    document.body.appendChild(toast);
+                    setTimeout(() => toast.remove(), 6000);
+                }, 2000);
                 return;
             }
             // Si la licencia tiene un userId vinculado, entrar directo con ese usuario

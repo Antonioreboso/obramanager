@@ -236,6 +236,15 @@
             .overflow-x-auto table .status-badge { font-size: 11px; padding: 2px 6px; }
             /* Botones de acción más grandes para toque fácil */
             .overflow-x-auto table button { padding: 6px 8px; margin: 0 1px; font-size: 15px; }
+            /* Menos padding en secciones para ganar espacio */
+            section.p-6 { padding: 12px !important; }
+            section.p-4 { padding: 8px !important; }
+            /* Cabeceras de sección más compactas */
+            section h2 { font-size: 1.25rem !important; margin-bottom: 12px !important; }
+        }
+        @media (max-width: 767px) and (orientation: landscape) {
+            section.p-6 { padding: 8px 12px !important; }
+            section h2 { font-size: 1.1rem !important; margin-bottom: 8px !important; }
         }
         .item-row-draggable.dragging { opacity: 0.4; background: #e0e7ff !important; }
         .item-row-draggable.drag-over { border-top: 2px solid #6366f1 !important; background: #f0f4ff !important; }
@@ -11967,7 +11976,6 @@
         // ==================== CLIENTES ====================
         function renderClientsTable() {
             const tbody = document.getElementById('clients-table-body');
-            const cardsBody = document.getElementById('clients-cards-body');
             if (!tbody) return;
             const clients = appData.clients || [];
             if (clients.length === 0) {
@@ -13372,42 +13380,6 @@
                 </tr>`;
             }).join('');
 
-            // ── Vista móvil: tarjetas con swipe ──
-            if (cardsBody) {
-                cardsBody.innerHTML = rows.map(inv => {
-                    const client = appData.clients.find(c => c.id === inv.clientId);
-                    const dot = statusDot[inv.status] || statusDot.pending;
-                    const lbl = statusLabels[inv.status] || inv.status;
-                    return `
-                    <div class="invoice-card-wrap border-b last:border-0" data-inv-id="${inv.id}">
-                        <div class="invoice-card-actions">
-                            <button class="btn-pdf"    onclick="viewInvoicePDF('${inv.id}')"><i class="fas fa-eye fa-lg"></i>Ver</button>
-                            <button class="btn-edit"   onclick="editInvoice('${inv.id}')"><i class="fas fa-pencil-alt fa-lg"></i>Editar</button>
-                            <button class="btn-estado" onclick="changeInvoiceStatus('${inv.id}')"><i class="fas fa-check-circle fa-lg"></i>Estado</button>
-                            <button class="btn-delete" onclick="deleteInvoice('${inv.id}')"><i class="fas fa-trash fa-lg"></i>Borrar</button>
-                        </div>
-                        <div class="invoice-card-inner p-4">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <div class="font-bold text-gray-900 text-base">${inv.number || 'FAC-' + inv.id}</div>
-                                    <div class="text-sm text-gray-500 mt-0.5">${client ? client.name : 'Sin cliente'}</div>
-                                    <div class="text-xs text-gray-400 mt-0.5">${new Date(inv.date).toLocaleDateString('es-ES')}</div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="font-bold text-blue-600 text-xl">${parseFloat(inv.total||0).toFixed(2)}€</div>
-                                    <div class="flex items-center gap-1 justify-end mt-1">
-                                        <span style="width:8px;height:8px;border-radius:50%;background:${dot};display:inline-block"></span>
-                                        <span class="text-xs text-gray-500">${lbl}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="text-xs text-gray-300 mt-2 text-right">← desliza para ver acciones</div>
-                        </div>
-                    </div>`;
-                }).join('');
-                // Inicializar swipe en todas las tarjetas
-                initInvoiceCardSwipe(cardsBody);
-            }
         }
 
         // ── Swipe en tarjetas de facturas (móvil) ──

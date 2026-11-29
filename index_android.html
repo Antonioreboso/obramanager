@@ -7101,7 +7101,7 @@
                 _emergencySave();
                 // Mostrar diálogo de confirmación SIEMPRE (en navegador y tablet/móvil)
                 // En Electron el cierre lo gestiona main.js de forma controlada, no hace falta aquí
-                if (!_isElectron() && window._ulsAppInited) {
+                if (!_isElectron() && !window.obraAPI && window._ulsAppInited) {
                     e.preventDefault();
                     e.returnValue = ''; // El texto lo pone el navegador (no se puede personalizar en Chrome/Firefox moderno)
                     return '';
@@ -31888,7 +31888,7 @@ if ('serviceWorker' in navigator) {
                     return `<div class="dA-card" onclick="ulsSelectUser('${u.id}')" style="${blockedStyle}">
                         <div class="dA-avatar" ${avStyle}>${av}</div>
                         <div class="dA-name">${u.name}</div>
-                        <div class="dA-role">${u.role||'Usuario'}</div>
+                        <div class="dA-role">${u.roleLabel||u.role||'Usuario'}</div>
                         <div class="dA-lock">${isBlocked ? '⛔' : (u.pin?'🔒':'🔓')}</div>
                         ${blockedBadge}
                     </div>`;
@@ -31909,7 +31909,7 @@ if ('serviceWorker' in navigator) {
                         <div class="dB-av" ${avStyle}>${av}</div>
                         <div class="dB-info">
                             <div class="dB-rname">${u.name}</div>
-                            <div class="dB-rrole">${isBlocked ? '<span style="color:#ef4444;font-weight:700">⛔ Bloqueado</span>' : (u.role||'Usuario')}</div>
+                            <div class="dB-rrole">${isBlocked ? '<span style="color:#ef4444;font-weight:700">⛔ Bloqueado</span>' : (u.roleLabel||u.role||'Usuario')}</div>
                         </div>
                         <span style="font-size:12px;color:#c5c0b8">${isBlocked ? '⛔' : (u.pin?'🔒':'')}</span>
                         <div class="dB-arrow">→</div>
@@ -32359,7 +32359,7 @@ if ('serviceWorker' in navigator) {
                     <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0" ${avatarStyle}>${avatarInner}</div>
                     <div class="flex-1 min-w-0">
                         <div class="font-bold text-gray-800">${u.name}${adminBadge}${myBadge}</div>
-                        <div class="text-xs text-gray-400">${u.role||'Usuario'}</div>
+                        <div class="text-xs text-gray-400">${u.roleLabel||u.role||'Usuario'}</div>
                         <div class="text-xs text-gray-300 mt-0.5">${u.pin ? '🔒 PIN configurado' : '🔓 Sin PIN (acceso directo)'}</div>
                         ${isAdmin ? (u.licenseKey ? `<div class="text-xs text-emerald-600 mt-0.5">🔑 Licencia •••• ${String(u.licenseKey).slice(-4)}</div>` : `<div class="text-xs text-amber-600 mt-0.5">⚠️ Sin licencia vinculada</div>`) : ''}
                         ${ulsIsBlocked(u.id) ? `<div class="text-xs text-red-600 font-bold mt-0.5">⛔ BLOQUEADO por intentos fallidos</div>` : ''}
@@ -32398,7 +32398,7 @@ if ('serviceWorker' in navigator) {
             // Non-admin editing own profile: only show PIN field
             const showFullForm = isAdminUser || !isEdit;
 
-            const html = `<div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" id="uls-user-modal" onclick="if(event.target===this)ulsCloseUserModal()">
+            const html = `<div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" id="uls-user-modal">
                 <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
                     <div class="flex justify-between items-center mb-5">
                         <h3 class="font-bold text-lg">${isEdit ? (showFullForm ? 'Editar usuario' : 'Cambiar mi PIN') : 'Nuevo usuario'}</h3>
@@ -32412,7 +32412,7 @@ if ('serviceWorker' in navigator) {
                         </div>
                         <div>
                             <label class="text-xs font-semibold text-gray-500 block mb-1.5">Rol / Descripción</label>
-                            <input type="text" id="uls-f-role" value="${u ? (u.role||'') : ''}" placeholder="Ej: Administrador, Encargado..." class="w-full border rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-300">
+                            <input type="text" id="uls-f-role" value="${u ? (u.roleLabel||u.role||'') : ''}" placeholder="Ej: Administrador, Encargado..." class="w-full border rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-300">
                         </div>
                         <div>
                             <label class="text-xs font-semibold text-gray-500 block mb-1.5">Iniciales (máx. 2 letras)</label>
@@ -32424,13 +32424,13 @@ if ('serviceWorker' in navigator) {
                             <input type="hidden" id="uls-f-color" value="${u ? (u.color||colors[0]) : colors[0]}">
                         </div>` : `
                         <input type="hidden" id="uls-f-name" value="${u ? u.name : ''}">
-                        <input type="hidden" id="uls-f-role" value="${u ? (u.role||'') : ''}">
+                        <input type="hidden" id="uls-f-role" value="${u ? (u.roleLabel||u.role||'') : ''}">
                         <input type="hidden" id="uls-f-initials" value="${u ? (u.initials||'') : ''}">
                         <input type="hidden" id="uls-f-color" value="${u ? (u.color||colors[0]) : colors[0]}">
                         <div class="text-center mb-2">
                             <div class="w-16 h-16 rounded-full flex items-center justify-center text-white font-bold text-xl mx-auto mb-2" style="background:linear-gradient(135deg,${u?.color||'#6366f1'},${u?.color||'#8b5cf6'}bb)">${u?.initials||u?.name?.substring(0,2)||'?'}</div>
                             <div class="font-bold text-gray-800">${u?.name||''}</div>
-                            <div class="text-xs text-gray-400">${u?.role||'Usuario'}</div>
+                            <div class="text-xs text-gray-400">${u?.roleLabel||u?.role||'Usuario'}</div>
                         </div>`}
                         <div>
                             <label class="text-xs font-semibold text-gray-500 block mb-1.5">PIN de acceso (4 dígitos) — vacío = sin contraseña</label>
@@ -32508,6 +32508,7 @@ if ('serviceWorker' in navigator) {
 
             const name     = (document.getElementById('uls-f-name')?.value||'').trim();
             let   role     = (document.getElementById('uls-f-role')?.value||'').trim();
+            const roleLabel = role;   // lo que escribe el usuario: solo es una descripción visible
             const initials = (document.getElementById('uls-f-initials')?.value||'').toUpperCase().substring(0,2);
             const color    = document.getElementById('uls-f-color')?.value || '#6366f1';
             const pinRaw   = (document.getElementById('uls-f-pin')?.value||'').trim();
@@ -32547,9 +32548,9 @@ if ('serviceWorker' in navigator) {
 
             let newUser;
             if (editing) {
-                newUser = { ...editing, name, role, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinRaw ? pinHash : editing.pin, licenseKey: licKey };
+                newUser = { ...editing, name, role, roleLabel, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinRaw ? pinHash : editing.pin, licenseKey: licKey };
             } else {
-                newUser = { id: userId, name, role, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinHash, avatar: '', licenseKey: licKey };
+                newUser = { id: userId, name, role, roleLabel, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinHash, avatar: '', licenseKey: licKey };
             }
 
             // El perfil se guarda en la licencia para que el otro ordenador cree el usuario al activar
@@ -33219,7 +33220,7 @@ if ('serviceWorker' in navigator) {
         }
 
         function licBuildProfile(u) {
-            return { name: u.name, role: u.role || 'Usuario', initials: u.initials || '', color: u.color || '#6366f1', pin: u.pin || '' };
+            return { name: u.name, role: u.role || 'Usuario', roleLabel: u.roleLabel || '', initials: u.initials || '', color: u.color || '#6366f1', pin: u.pin || '' };
         }
 
         // Crea/actualiza en ESTE equipo el usuario que la licencia lleva dentro
@@ -33230,6 +33231,7 @@ if ('serviceWorker' in navigator) {
                 const data = {
                     name: pr.name,
                     role: licRoleLabel(res.userRole, pr.role),
+                    roleLabel: pr.roleLabel || '',
                     initials: pr.initials || String(pr.name).substring(0, 2).toUpperCase(),
                     color: pr.color || '#6366f1',
                     pin: pr.pin || '',
@@ -33611,7 +33613,7 @@ if ('serviceWorker' in navigator) {
                       <label class="text-xs font-semibold text-gray-600 block mb-1">👤 Usuario vinculado <span class="text-gray-400 font-normal">(solo verá su tarjeta al iniciar)</span></label>
                       <select id="ladm-userid" class="w-full border rounded-lg px-3 py-2 text-sm">
                         <option value="">— Sin vincular (ve todos los usuarios) —</option>
-                        ${(appData.users||[]).filter(u=>u.role!=='Administrador'&&u.role!=='admin'&&u.id!=='admin').map(u => `<option value="${u.id}">${u.name} (${u.role||'Usuario'})</option>`).join('')}
+                        ${(appData.users||[]).filter(u=>u.role!=='Administrador'&&u.role!=='admin'&&u.id!=='admin').map(u => `<option value="${u.id}">${u.name} (${u.roleLabel||u.role||'Usuario'})</option>`).join('')}
                       </select>
                       <p class="text-xs text-gray-400 mt-1">💡 Si vinculas a Óscar, en su ordenador solo aparecerá su tarjeta al iniciar.</p>
                     </div>
@@ -33720,7 +33722,7 @@ if ('serviceWorker' in navigator) {
             // Mantener opción vacía
             const currentVal = sel.value;
             sel.innerHTML = '<option value="">— Sin vincular (ve todos los usuarios) —</option>' +
-                users.map(u => `<option value="${u.id}">${u.name} (${u.role || 'Usuario'})</option>`).join('');
+                users.map(u => `<option value="${u.id}">${u.name} (${u.roleLabel||u.role || 'Usuario'})</option>`).join('');
             if (currentVal) sel.value = currentVal;
         }
 

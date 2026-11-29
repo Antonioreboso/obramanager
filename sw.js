@@ -1,9 +1,10 @@
 // ObraManager Pro - Service Worker
-// Permite uso offline y cacheo de recursos
+// Uso offline + actualización automática de la app
 
-const CACHE_NAME = 'obramanager-v1';
+// SUBE ESTE NÚMERO cada vez que publiques una versión nueva
+const CACHE_NAME = 'obramanager-v2';
 
-// Recursos externos que queremos cachear (CDNs)
+// Recursos externos (CDNs): no cambian, se cachean una vez
 const EXTERNAL_RESOURCES = [
   'https://cdn.tailwindcss.com',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
@@ -16,107 +17,82 @@ const EXTERNAL_RESOURCES = [
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 ];
 
-// Recursos locales
+// Recursos locales: se cachean uno a uno para que un archivo que falte
+// (p. ej. un icono) no impida cachear el resto
 const LOCAL_RESOURCES = [
   './',
   './index.html',
+  './index_android.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
 ];
 
-// ── Instalación: cachear todo lo posible ──────────────────────────────────────
 self.addEventListener('install', event => {
-  console.log('[SW] Instalando ObraManager Pro...');
   self.skipWaiting();
-
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
-      // Cachear recursos locales (críticos)
-      try {
-        await cache.addAll(LOCAL_RESOURCES);
-        console.log('[SW] Recursos locales cacheados');
-      } catch (e) {
-        console.warn('[SW] Error cacheando recursos locales:', e);
+      for (const url of LOCAL_RESOURCES) {
+        try { await cache.add(new Request(url, { cache: 'reload' })); } catch (e) {}
       }
-
-      // Cachear recursos externos (no crítico si falla)
       for (const url of EXTERNAL_RESOURCES) {
-        try {
-          await cache.add(url);
-        } catch (e) {
-          console.warn('[SW] No se pudo cachear:', url);
-        }
+        try { await cache.add(url); } catch (e) {}
       }
     })
   );
 });
 
-// ── Activación: limpiar cachés antiguas ───────────────────────────────────────
 self.addEventListener('activate', event => {
-  console.log('[SW] Activado');
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key !== CACHE_NAME)
-          .map(key => {
-            console.log('[SW] Eliminando caché antigua:', key);
-            return caches.delete(key);
-          })
-      )
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-// ── Fetch: Cache-first para recursos estáticos, Network-first para Firebase ───
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
 
-  // Firebase y APIs siempre van a la red (datos en tiempo real)
+  // Firebase y APIs: siempre a la red
   if (
     url.hostname.includes('firebase') ||
     url.hostname.includes('google') ||
     url.hostname.includes('emailjs') ||
     url.pathname.includes('/v1/messages')
-  ) {
-    return; // Deja que el navegador lo maneje normalmente
+  ) return;
+
+  // La propia app (HTML): RED PRIMERO, caché solo si no hay conexión.
+  // 'reload' salta también la caché HTTP de GitHub Pages (max-age=600).
+  const isPage = req.mode === 'navigate' || req.destination === 'document' ||
+                 (url.origin === self.location.origin && /\.(html|json)$/.test(url.pathname));
+  if (isPage) {
+    event.respondWith(
+      fetch(req, { cache: 'reload' })
+        .then(res => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then(c => c || caches.match('./index_android.html') || caches.match('./index.html')))
+    );
+    return;
   }
 
-  // Para todo lo demás: Cache-first con fallback a red
+  // Resto (librerías, iconos): caché primero, con refresco en segundo plano
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) {
-        // Servir desde caché y actualizar en segundo plano
-        const networkUpdate = fetch(event.request)
-          .then(response => {
-            if (response && response.status === 200) {
-              caches.open(CACHE_NAME).then(cache => {
-                cache.put(event.request, response.clone());
-              });
-            }
-            return response;
-          })
-          .catch(() => {});
-        return cached;
-      }
-
-      // No está en caché: ir a la red
-      return fetch(event.request).then(response => {
-        if (!response || response.status !== 200 || response.type === 'opaque') {
-          return response;
+    caches.match(req).then(cached => {
+      const network = fetch(req).then(res => {
+        if (res && res.status === 200 && res.type !== 'opaque') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy));
         }
-        const toCache = response.clone();
-        caches.open(CACHE_NAME).then(cache => {
-          cache.put(event.request, toCache);
-        });
-        return response;
-      }).catch(() => {
-        // Sin red y sin caché: página de error offline simple
-        if (event.request.destination === 'document') {
-          return caches.match('./index.html');
-        }
-      });
+        return res;
+      }).catch(() => cached);
+      return cached || network;
     })
   );
 });

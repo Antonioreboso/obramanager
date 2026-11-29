@@ -3573,7 +3573,7 @@
 
 <!-- old duplicate section removed -->
                     
-                    <div class="bg-white p-6 rounded-lg shadow">
+                    <div id="cfg-block-email" class="bg-white p-6 rounded-lg shadow">
                         <h3 class="font-bold mb-4">Configuración de Email</h3>
                         <div id="emailjs-status-banner" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
                         <div class="space-y-4">
@@ -3597,7 +3597,7 @@
                     </div>
                     
                     <!-- ═══ WHATSAPP (CallMeBot) ═══ -->
-                    <div class="bg-white p-6 rounded-lg shadow border-l-4 border-green-500">
+                    <div id="cfg-block-whatsapp" class="bg-white p-6 rounded-lg shadow border-l-4 border-green-500">
                         <h3 class="font-bold mb-1 flex items-center gap-2 text-green-700">
                             <i class="fab fa-whatsapp text-green-500 text-lg"></i> Alertas por WhatsApp
                         </h3>
@@ -3710,7 +3710,7 @@
                             <button onclick="addMenuCategory()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm">
                                 <i class="fas fa-plus mr-1"></i> Nueva Categoría
                             </button>
-                            <button onclick="resetMenuStructure()" class="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 text-sm">
+                            <button id="cfg-btn-reset-menu" onclick="resetMenuStructure()" class="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 text-sm">
                                 <i class="fas fa-undo mr-1"></i> Restaurar por Defecto
                             </button>
                         </div>
@@ -3723,7 +3723,7 @@
                     </div>
 
                     <!-- BLOQUE ACCESO MÓVIL -->
-                    <div class="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-5">
+                    <div id="cfg-block-android" class="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-5">
                         <h3 class="font-bold text-blue-800 mb-3 flex items-center gap-2">
                             <i class="fab fa-android text-blue-600"></i> Acceso desde el Móvil / Android
                         </h3>
@@ -3736,7 +3736,7 @@
                     </div>
 
                     <!-- BLOQUE LICENCIA -->
-                    <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-5">
+                    <div id="cfg-block-licencia" class="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-5">
                         <h3 class="font-bold text-indigo-800 mb-3 flex items-center gap-2">
                             <i class="fas fa-key text-indigo-600"></i> Licencia del programa
                         </h3>
@@ -7313,6 +7313,7 @@
                     setTimeout(() => renderMenuEditor && renderMenuEditor(), 50);
                     setTimeout(() => { const s = licLoad(); if(s) { licUpdateBadge(s); const hb = document.getElementById('lic-holder-badge'); if(hb) hb.textContent = s.name ? `Titular: ${s.name}` : ''; } }, 100);
                     {const pb=document.getElementById('cfg-pin-block');if(pb&&typeof renderPinConfig==='function')pb.innerHTML=renderPinConfig();}
+                    if (typeof cfgApplyRoleVisibility === 'function') cfgApplyRoleVisibility();
                     break;
                 case 'obra-detalle':
                     // opened via openObraDetalle()
@@ -22031,9 +22032,9 @@ ${_printBase}</style></head><body>
                             onchange="menuRecolorCat('${cat.id}',this.value)"
                             class="w-7 h-7 rounded cursor-pointer border border-gray-300"
                             title="Color categoría">
-                        <button onclick="menuDeleteCat('${cat.id}')" class="text-red-400 hover:text-red-600 ml-1 text-xs" title="Eliminar categoría">
+                        ${getLoggedUserIsAdmin() ? `<button onclick="menuDeleteCat('${cat.id}')" class="text-red-400 hover:text-red-600 ml-1 text-xs" title="Eliminar categoría">
                             <i class="fas fa-trash"></i>
-                        </button>
+                        </button>` : ''}
                     </div>
                     <div id="menu-cat-items-${cat.id}" class="flex flex-wrap gap-2 min-h-8 p-1 rounded bg-white border border-dashed border-gray-300"
                         ondragover="event.preventDefault()"
@@ -22048,7 +22049,7 @@ ${_printBase}</style></head><body>
                             id="menu-chip-${item.id}">
                             <i class="${item.icon} ${item.color} text-xs"></i>
                             ${item.label}
-                            <button onclick="menuRemoveItemFromCat('${cat.id}','${item.id}')" class="text-gray-400 hover:text-red-500 ml-1">&times;</button>
+                            ${getLoggedUserIsAdmin() ? `<button onclick="menuRemoveItemFromCat('${cat.id}','${item.id}')" class="text-gray-400 hover:text-red-500 ml-1">&times;</button>` : ''}
                         </span>`;
                 });
                 html += `</div></div>`;
@@ -22152,6 +22153,7 @@ ${_printBase}</style></head><body>
         }
 
         function menuRemoveItemFromCat(catId, itemId) {
+            if (!getLoggedUserIsAdmin()) { showNotification('Solo el administrador puede quitar elementos del menú', 'error'); return; }
             const s = _getEditingStructure();
             const cat = s.find(c => c.id === catId);
             if (cat) cat.items = (cat.items || []).filter(i => i !== itemId);
@@ -22178,6 +22180,7 @@ ${_printBase}</style></head><body>
         }
 
         function menuDeleteCat(catId) {
+            if (!getLoggedUserIsAdmin()) { showNotification('Solo el administrador puede eliminar categorías', 'error'); return; }
             if (!confirm('¿Eliminar esta categoría? Las secciones pasarán al grupo "sin categoría".')) return;
             const s = _getEditingStructure();
             const idx = s.findIndex(c => c.id === catId);
@@ -22195,6 +22198,7 @@ ${_printBase}</style></head><body>
         }
 
         function resetMenuStructure() {
+            if (!getLoggedUserIsAdmin()) { showNotification('Solo el administrador puede restaurar el menú', 'error'); return; }
             if (!confirm('¿Restaurar el menú a la estructura por defecto?')) return;
             appData.menuStructure = null;
             saveData();
@@ -26969,13 +26973,14 @@ if ('serviceWorker' in navigator) {
             </div>`;
         }
 
-        function saveCfgPin() {
+        async function saveCfgPin() {
             const n = document.getElementById('cfg-pin-new')?.value;
             const c = document.getElementById('cfg-pin-conf')?.value;
             const msg = document.getElementById('cfg-pin-msg');
             if (!n||n.length!==4||!/^\d{4}$/.test(n)) { if(msg){msg.textContent='El PIN debe tener exactamente 4 dígitos numéricos';msg.className='text-xs mt-2 text-red-500';} return; }
             if (n !== c) { if(msg){msg.textContent='Los PINs no coinciden';msg.className='text-xs mt-2 text-red-500';} return; }
             localStorage.setItem('obraPin', n);
+            try { await ulsSetOwnPin(n); } catch(e) { console.warn('[PIN] no se pudo vincular al usuario', e); }
             if(msg){msg.textContent='✅ PIN guardado correctamente';msg.className='text-xs mt-2 text-green-600';}
             document.getElementById('cfg-pin-new').value='';
             document.getElementById('cfg-pin-conf').value='';
@@ -26985,6 +26990,7 @@ if ('serviceWorker' in navigator) {
         function disablePinFromCfg() {
             if(!confirm('¿Desactivar el PIN de acceso?')) return;
             localStorage.removeItem('obraPin');
+            try { ulsSetOwnPin(''); } catch(e) {}
             renderSection('config');
             showNotification('PIN desactivado','success');
         }
@@ -32302,8 +32308,23 @@ if ('serviceWorker' in navigator) {
         }
 
         // ── Config panel switcher ────────────────────────────────────────────
+        // Lo que solo debe ver/usar el administrador (usuario normal o restringido no lo ve)
+        function cfgApplyRoleVisibility() {
+            const isAdm = getLoggedUserIsAdmin();
+            ['cfg-block-android','cfg-block-licencia','cfg-block-email','cfg-block-whatsapp',
+             'login-text-editor','cfg-btn-reset-menu'].forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = isAdm ? '' : 'none';
+            });
+            // Recibir pago: lo configura el administrador y se aplica a todos los usuarios
+            const bp = document.getElementById('cfgbtn-recibir-pago');
+            if (bp) bp.style.display = isAdm ? '' : 'none';
+        }
+
         function showConfigPanel(panel) {
             const isAdm = getLoggedUserIsAdmin();
+            if (!isAdm && panel === 'recibir-pago') panel = 'general';
+            cfgApplyRoleVisibility();
             // Si no es admin e intenta acceder a licencias, redirigir a general
             if (!isAdm && panel === 'licencias') panel = 'general';
 
@@ -32322,10 +32343,45 @@ if ('serviceWorker' in navigator) {
                     btn.classList.toggle('bg-transparent', p !== panel);
                 }
             });
-            if (panel === 'usuarios') { renderCfgUsersList(); ulsInitDesignButtons && ulsInitDesignButtons(); }
+            if (panel === 'usuarios') { renderCfgUsersList(); ulsInitDesignButtons && ulsInitDesignButtons(); ulsRefreshProfilesFromLicenses(); }
             if (panel === 'rutas') { renderSavePathsConfig(); }
             if (panel === 'recibir-pago') { renderPaymentPlansConfig(); }
             if (panel === 'licencias' && isAdm) { licPanelInit(); }
+        }
+
+        // ── PIN del usuario: el administrador puede consultarlo ──────────────
+        // Guarda el PIN del usuario activo (hash para el acceso + copia visible para el admin)
+        async function ulsSetOwnPin(pin) {
+            const me = typeof ulsGetActiveUser === 'function' ? ulsGetActiveUser() : null;
+            if (!me) return;
+            const users = ulsGetUsers();
+            const i = users.findIndex(function(u) { return u.id === me.id; });
+            if (i === -1) return;
+            users[i].pin = pin ? await window.securityModule.sha256(pin) : '';
+            users[i].pinView = pin || '';
+            ulsSaveUsers(users);
+            try { ulsSetActiveUser(Object.assign({}, me, { pin: users[i].pin, pinView: users[i].pinView })); } catch (e) {}
+            if (users[i].licenseKey && typeof licPushUserProfile === 'function') await licPushUserProfile(users[i]);
+        }
+
+        // El administrador trae de la licencia el PIN y la descripción que cada usuario puso en su equipo
+        async function ulsRefreshProfilesFromLicenses() {
+            try {
+                if (!getLoggedUserIsAdmin() || !window.db || !window._fs || !window._fs.getDoc) return;
+                const { getDoc, doc } = window._fs;
+                const users = ulsGetUsers();
+                let changed = false;
+                for (const u of users) {
+                    if (!u.licenseKey) continue;
+                    const snap = await getDoc(doc(window.db, 'licenses', u.licenseKey));
+                    if (!snap.exists()) continue;
+                    const pr = (snap.data() || {}).userProfile;
+                    if (!pr) continue;
+                    if (pr.pin && pr.pin !== u.pin) { u.pin = pr.pin; changed = true; }
+                    if (pr.pinView && pr.pinView !== u.pinView) { u.pinView = pr.pinView; changed = true; }
+                }
+                if (changed) { ulsSaveUsers(users); renderCfgUsersList(); }
+            } catch (e) { console.warn('[PIN] no se pudieron leer los perfiles', e); }
         }
 
         // ── Config users list ────────────────────────────────────────────────
@@ -32360,7 +32416,7 @@ if ('serviceWorker' in navigator) {
                     <div class="flex-1 min-w-0">
                         <div class="font-bold text-gray-800">${u.name}${adminBadge}${myBadge}</div>
                         <div class="text-xs text-gray-400">${u.roleLabel||u.role||'Usuario'}</div>
-                        <div class="text-xs text-gray-300 mt-0.5">${u.pin ? '🔒 PIN configurado' : '🔓 Sin PIN (acceso directo)'}</div>
+                        <div class="text-xs text-gray-300 mt-0.5">${u.pin ? ('🔒 PIN configurado' + (isAdmin ? (u.pinView ? ' · PIN: <b class="font-mono text-gray-600">' + u.pinView + '</b>' : ' · <span class="text-amber-500">PIN no visible (asígnalo de nuevo para verlo)</span>') : '')) : '🔓 Sin PIN (acceso directo)'}</div>
                         ${isAdmin ? (u.licenseKey ? `<div class="text-xs text-emerald-600 mt-0.5">🔑 Licencia •••• ${String(u.licenseKey).slice(-4)}</div>` : `<div class="text-xs text-amber-600 mt-0.5">⚠️ Sin licencia vinculada</div>`) : ''}
                         ${ulsIsBlocked(u.id) ? `<div class="text-xs text-red-600 font-bold mt-0.5">⛔ BLOQUEADO por intentos fallidos</div>` : ''}
                     </div>
@@ -32548,9 +32604,9 @@ if ('serviceWorker' in navigator) {
 
             let newUser;
             if (editing) {
-                newUser = { ...editing, name, role, roleLabel, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinRaw ? pinHash : editing.pin, licenseKey: licKey };
+                newUser = { ...editing, name, role, roleLabel, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinRaw ? pinHash : editing.pin, pinView: pinRaw ? pinRaw : (editing.pinView || ''), licenseKey: licKey };
             } else {
-                newUser = { id: userId, name, role, roleLabel, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinHash, avatar: '', licenseKey: licKey };
+                newUser = { id: userId, name, role, roleLabel, initials: initials || name.substring(0,2).toUpperCase(), color, pin: pinHash, pinView: pinRaw || '', avatar: '', licenseKey: licKey };
             }
 
             // El perfil se guarda en la licencia para que el otro ordenador cree el usuario al activar
@@ -33220,7 +33276,7 @@ if ('serviceWorker' in navigator) {
         }
 
         function licBuildProfile(u) {
-            return { name: u.name, role: u.role || 'Usuario', roleLabel: u.roleLabel || '', initials: u.initials || '', color: u.color || '#6366f1', pin: u.pin || '' };
+            return { name: u.name, role: u.role || 'Usuario', roleLabel: u.roleLabel || '', initials: u.initials || '', color: u.color || '#6366f1', pin: u.pin || '', pinView: u.pinView || '' };
         }
 
         // Crea/actualiza en ESTE equipo el usuario que la licencia lleva dentro
@@ -33235,6 +33291,7 @@ if ('serviceWorker' in navigator) {
                     initials: pr.initials || String(pr.name).substring(0, 2).toUpperCase(),
                     color: pr.color || '#6366f1',
                     pin: pr.pin || '',
+                    pinView: pr.pinView || '',
                     licenseKey: String(key || '').replace(/-/g, '').toUpperCase()
                 };
                 const users = ulsGetUsers();
@@ -35811,6 +35868,7 @@ Por favor, pon en el concepto: {numero_factura}
         // ── Global payment text helpers ──
         function ppSaveGlobalText() {
             if (!appData.settings) appData.settings = {};
+            if (!getLoggedUserIsAdmin()) return;   // solo el administrador cambia el texto de cobro
             appData.settings.globalPaymentText = document.getElementById('global-payment-text')?.value || '';
             saveData();
             showNotification('Instrucciones de pago guardadas', 'success');

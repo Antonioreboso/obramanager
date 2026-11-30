@@ -602,6 +602,8 @@
 <style id="mobile-css">
 /* ═══════════ AJUSTES PARA MÓVIL (solo pantallas estrechas; en PC no cambia nada) ═══════════ */
 #mob-menu-btn, #mob-drawer, #mob-drawer-overlay { display: none; }
+.item-row-draggable > .mob-f { display: contents; }
+.item-row-draggable > .mob-f > label { display: none; }
 
 @media (max-width: 767px) {
     html, body { max-width: 100vw; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
@@ -686,7 +688,36 @@
     section .flex.w-fit > button { white-space: nowrap; flex-shrink: 0; }
     main nav.flex { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
     main nav.flex > button { white-space: nowrap; flex-shrink: 0; }
-    main table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+    /* tablas sin contenedor propio: se hacen deslizables; las que ya están en un contenedor NO (evita zonas anidadas) */
+    main :not(.overflow-x-auto):not(.overflow-auto):not(.overflow-y-auto) > table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+    .overflow-x-auto { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+
+
+    /* ── Líneas de factura / presupuesto: cada línea es una tarjeta con campos grandes ── */
+    div.bg-gray-100.grid.grid-cols-12:has(+ [id$="-items"]) { display: none; }          /* cabecera de columnas (ya no hace falta) */
+    #invoice-items, #budget-items, [id$="-items"].max-h-48 { max-height: none !important; overflow: visible !important; }
+    .item-row-draggable {
+        display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 10px 8px !important; padding: 12px 10px 14px !important; background: #fff;
+        border-bottom: 8px solid #f3f4f6 !important; align-items: end !important;
+    }
+    .item-row-draggable > .drag-handle { display: none; }
+    .item-row-draggable > .mob-f { display: block; min-width: 0; }
+    .item-row-draggable > .mob-f > label { display: block !important; font-size: 11px; font-weight: 600; color: #6b7280; margin: 0 0 3px 2px; text-transform: uppercase; letter-spacing: .03em; }
+    .item-row-draggable > .mob-f > input, .item-row-draggable > .mob-f > select { width: 100%; min-height: 42px; padding: 8px 10px !important; border-radius: 10px; }
+    .item-row-draggable > .mf-desc  { grid-column: 1 / span 5 !important; order: 1; }
+    .item-row-draggable > button.text-red-600 { grid-column: 6 / span 1 !important; order: 2; height: 42px; border-radius: 10px; background: #fef2f2; font-size: 16px; }
+    .item-row-draggable > .mf-qty   { grid-column: span 2 !important; order: 3; }
+    .item-row-draggable > .mf-unit  { grid-column: span 4 !important; order: 4; }
+    .item-row-draggable > .mf-price { grid-column: span 3 !important; order: 5; }
+    .item-row-draggable > .mf-iva   { grid-column: span 3 !important; order: 6; }
+    .item-row-draggable > .workers-row { grid-column: 1 / -1 !important; order: 9; }
+
+
+    /* cabeceras de ventanas emergentes: título, nº y botón cerrar en varias líneas si hace falta */
+    .modal-overlay .flex.justify-between.items-center { flex-wrap: wrap; gap: 8px; }
+    .modal-overlay .flex.justify-between.items-center > button:last-child { margin-left: auto; }
+    .modal-overlay .flex.justify-between.items-center input[class*="font-mono"], .modal-overlay .flex.justify-between.items-center input[id$="-number"] { width: 9.5rem; max-width: 100%; }
 
     /* ventanas emergentes (modales) a pantalla casi completa */
     .modal-overlay { padding: 8px !important; align-items: flex-end !important; }
@@ -36889,13 +36920,49 @@ Por favor, pon en el concepto: {numero_factura}
         ensureDrawer(); buildMenu();
         document.getElementById('mob-drawer-overlay').classList.add('open');
         document.getElementById('mob-drawer').classList.add('open');
+        var mb = document.getElementById('md-body'); if (mb) mb.scrollTop = 0;
     };
     window.mobCloseMenu = function () {
         var o = document.getElementById('mob-drawer-overlay'), d = document.getElementById('mob-drawer');
         if (o) o.classList.remove('open'); if (d) d.classList.remove('open');
     };
 
-    function init() { ensureDrawer(); ensureButton(); }
+
+    // ═══════════ Líneas de factura/presupuesto: añade etiquetas y evita el arrastre táctil ═══════════
+    var FIELD_RE = /(?:^|\s)[a-z]+-(desc|qty|unit|price|iva)(?:\s|$)/;
+    var LABELS = { desc: 'Descripción', qty: 'Cant.', unit: 'Unidad', price: 'Precio', iva: 'IVA %' };
+    function enhanceRow(row) {
+        if (!row || row.getAttribute('data-mob')) return;
+        row.setAttribute('data-mob', '1');
+        row.draggable = false;                       // en el móvil el arrastre estorba al deslizar
+        Array.prototype.slice.call(row.children).forEach(function (el) {
+            if (el.tagName !== 'INPUT' && el.tagName !== 'SELECT') return;
+            var m = FIELD_RE.exec(el.className || ''); if (!m) return;
+            var k = m[1], w = document.createElement('div');
+            w.className = 'mob-f mf-' + k;
+            var l = document.createElement('label'); l.textContent = LABELS[k];
+            row.insertBefore(w, el); w.appendChild(l); w.appendChild(el);
+        });
+    }
+    function scanRows(root) {
+        if (!isMobile()) return;
+        var list = [];
+        if (root.nodeType === 1) {
+            if (root.classList && root.classList.contains('item-row-draggable')) list.push(root);
+            if (root.querySelectorAll) list = list.concat(Array.prototype.slice.call(root.querySelectorAll('.item-row-draggable')));
+        }
+        list.forEach(enhanceRow);
+    }
+    function startRowObserver() {
+        if (window._mobRowObs || !window.MutationObserver) return;
+        window._mobRowObs = new MutationObserver(function (muts) {
+            muts.forEach(function (mu) { mu.addedNodes.forEach(scanRows); });
+        });
+        window._mobRowObs.observe(document.body, { childList: true, subtree: true });
+        scanRows(document.body);
+    }
+
+    function init() { ensureDrawer(); ensureButton(); startRowObserver(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
     // por si la barra se crea después
     setTimeout(init, 800); setTimeout(init, 2500);

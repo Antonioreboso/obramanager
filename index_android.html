@@ -91,7 +91,7 @@
         const REF = doc(db, 'obramanager', 'palmpladur-main');
         window.db = db;
         // Exponer funciones de Firestore globalmente para el sistema de licencias
-        window._fs = { doc, setDoc, getDoc, updateDoc, getDocs, collection, orderBy, query, deleteDoc };
+        window._fs = { doc, setDoc, getDoc, updateDoc, getDocs, collection, orderBy, query, deleteDoc, onSnapshot };
         function setSyncBadge(status) {
             const b = document.getElementById('sync-status-badge');
             if (!b) return;
@@ -3651,14 +3651,13 @@
                         <h3 class="font-bold mb-3 flex items-center gap-2 text-blue-800">
                             <i class="fas fa-building text-blue-600"></i> Empresa Activa
                         </h3>
-                        <div class="flex gap-3 items-center flex-wrap">
-                            <select id="config-active-company" onchange="switchActiveCompany(this.value)" class="flex-1 border-2 border-blue-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:ring-2 focus:ring-blue-400">
+                        <select id="config-active-company" class="hidden" onchange="switchActiveCompany(this.value)">
                                 <option value="main" id="cfg-opt-main">PALMPLADUR (Ambos)</option>
                                 <option value="persona1" id="cfg-opt-persona1">Antonio</option>
                                 <option value="persona2" id="cfg-opt-persona2" selected>Óscar</option>
                             </select>
-                            <span class="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded-full font-medium" id="active-company-badge">Activa: PALMPLADUR</span>
-                        </div>
+                            <div id="active-company-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                            <div class="mt-3"><span class="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded-full font-medium" id="active-company-badge">Activa: PALMPLADUR</span></div>
                         <p class="text-xs text-blue-500 mt-2"><i class="fas fa-info-circle mr-1"></i>Selecciona qué empresa emite las facturas y presupuestos. Cada perfil tiene sus propios datos.</p>
                     </div>
 
@@ -4949,11 +4948,14 @@
                     <div style="padding:10px 16px;border-bottom:1px solid #30363d;flex-shrink:0">
                       <div style="font-size:10px;font-family:monospace;color:#484f58;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">⏰ Envío automático diario</div>
                       <div style="display:flex;align-items:center;gap:8px">
-                        <input type="time" id="tg-auto-hora" value="08:00" onchange="tgSaveCfg();if(tgAutoEnabled)tgScheduleAuto();" style="background:#0d1117;border:1px solid #30363d;border-radius:4px;color:#e6edf3;font-family:monospace;font-size:12px;padding:4px 6px;outline:none">
+                        <input type="time" id="tg-auto-hora" value="08:00" onchange="tgHoraChanged()" style="background:#0d1117;border:1px solid #30363d;border-radius:4px;color:#e6edf3;font-family:monospace;font-size:12px;padding:4px 6px;outline:none">
                         <div id="tg-auto-tog" onclick="tgToggleAuto()" style="width:32px;height:17px;background:#484f58;border-radius:9px;position:relative;flex-shrink:0;cursor:pointer"><div id="tg-auto-knob" style="position:absolute;top:2px;left:2px;width:13px;height:13px;background:#fff;border-radius:50%;transition:transform .2s"></div></div>
                         <span style="font-size:11px;color:#8b949e;font-family:monospace">Activar</span>
                       </div>
                       <div id="tg-auto-status" style="font-size:10px;color:#484f58;font-family:monospace;margin-top:4px;min-height:14px"></div>
+                      <label style="display:block;font-size:11px;color:#8b949e;margin:8px 0 4px;font-family:monospace">Mensaje que se envía justo después de los avisos <span style="color:#484f58">(vacío = ninguno)</span></label>
+                      <textarea id="tg-auto-footer" rows="3" onchange="tgSaveCfg()" style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-family:monospace;font-size:11px;padding:7px 10px;outline:none;box-sizing:border-box;resize:vertical">📲 Abrir ObraManager:
+https://antonioreboso.github.io/obramanager/index_android.html</textarea>
                     </div>
                     <div style="padding:10px 16px;flex-shrink:0">
                       <div style="font-size:10px;font-family:monospace;color:#484f58;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">📋 Instrucciones</div>
@@ -5227,29 +5229,31 @@
 
                         <!-- Pestañas -->
                         <div class="flex gap-1 mb-3">
-                            <button type="button" onclick="medidaSwitchTab('invoice','lineas')" id="invoice-tab-lineas" class="text-xs px-3 py-1 rounded-full bg-amber-600 text-white font-semibold">📐 Líneas libres</button>
-                            <button type="button" onclick="medidaSwitchTab('invoice','habitacion')" id="invoice-tab-habitacion" class="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200">🏠 Calculadora de habitación</button>
+                            <button type="button" onclick="medidaSwitchTab('invoice','lineas')" id="invoice-tab-lineas" class="text-sm px-4 py-1.5 rounded-full bg-amber-600 text-white font-semibold">📐 Líneas libres</button>
+                            <button type="button" onclick="medidaSwitchTab('invoice','habitacion')" id="invoice-tab-habitacion" class="text-sm px-4 py-1.5 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200">🏠 Calculadora de habitación</button>
                         </div>
 
                         <!-- TAB: Líneas libres (existente) -->
                         <div id="invoice-panel-lineas">
-                            <table class="w-full text-xs mb-2">
+                            <div class="overflow-x-auto">
+                            <table class="w-full text-sm mb-2" style="min-width:560px">
                                 <thead><tr class="text-amber-700 border-b border-amber-200">
-                                    <th class="text-left py-1 pr-2 font-medium">Descripción</th>
-                                    <th class="text-center py-1 px-2 font-medium w-24">Ancho</th>
-                                    <th class="text-center py-1 px-2 font-medium w-24">Alto</th>
-                                    <th class="text-right py-1 px-2 font-medium w-24">Total m²</th>
-                                    <th class="w-8"></th>
+                                    <th class="text-left py-2 pr-2 font-semibold">Descripción</th>
+                                    <th class="text-center py-2 px-2 font-semibold w-28">Ancho</th>
+                                    <th class="text-center py-2 px-2 font-semibold w-28">Alto</th>
+                                    <th class="text-right py-2 px-2 font-semibold w-28">Total m²</th>
+                                    <th class="w-10"></th>
                                 </tr></thead>
                                 <tbody id="invoice-medidas-rows"></tbody>
                             </table>
+                            </div>
                             <div class="flex items-center justify-between">
                                 <div class="flex gap-2 flex-wrap">
-                                    <button type="button" onclick="medidaAddRow('invoice')" class="text-xs bg-amber-600 text-white px-3 py-1 rounded hover:bg-amber-700"><i class="fas fa-plus mr-1"></i>Añadir fila</button>
-                                    <button type="button" onclick="medidaClear('invoice')" class="text-xs border border-amber-400 text-amber-700 px-3 py-1 rounded hover:bg-amber-100">Limpiar</button>
-                                    <button type="button" onclick="medidaInsertLines('invoice')" class="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"><i class="fas fa-file-import mr-1"></i>Añadir como líneas de factura</button>
+                                    <button type="button" onclick="medidaAddRow('invoice')" class="text-sm bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700"><i class="fas fa-plus mr-1"></i>Añadir fila</button>
+                                    <button type="button" onclick="medidaClear('invoice')" class="text-sm border border-amber-400 text-amber-700 px-4 py-2 rounded-lg hover:bg-amber-100">Limpiar</button>
+                                    <button type="button" onclick="medidaInsertLines('invoice')" class="text-sm bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"><i class="fas fa-file-import mr-1"></i>Añadir como líneas de factura</button>
                                 </div>
-                                <span class="text-xs text-amber-700">Total: <strong id="invoice-medidas-total" class="text-amber-900">0,00 m²</strong></span>
+                                <span class="text-sm text-amber-700">Total: <strong id="invoice-medidas-total" class="text-amber-900">0,00 m²</strong></span>
                             </div>
                         </div>
 
@@ -5258,15 +5262,15 @@
                             <div class="grid grid-cols-3 gap-3 mb-3">
                                 <div>
                                     <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Ancho (m)</label>
-                                    <input type="number" id="invoice-hab-ancho" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded px-2 py-1.5 text-sm text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('invoice')">
+                                    <input type="number" id="invoice-hab-ancho" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('invoice')">
                                 </div>
                                 <div>
                                     <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Largo (m)</label>
-                                    <input type="number" id="invoice-hab-largo" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded px-2 py-1.5 text-sm text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('invoice')">
+                                    <input type="number" id="invoice-hab-largo" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('invoice')">
                                 </div>
                                 <div>
                                     <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Alto (m)</label>
-                                    <input type="number" id="invoice-hab-alto" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded px-2 py-1.5 text-sm text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('invoice')">
+                                    <input type="number" id="invoice-hab-alto" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('invoice')">
                                 </div>
                             </div>
                             <!-- Resultados -->
@@ -5492,28 +5496,30 @@
                         </h4>
                         <!-- Pestañas -->
                         <div class="flex gap-1 mb-3">
-                            <button type="button" onclick="medidaSwitchTab('budget','lineas')" id="budget-tab-lineas" class="text-xs px-3 py-1 rounded-full bg-amber-600 text-white font-semibold">📐 Líneas libres</button>
-                            <button type="button" onclick="medidaSwitchTab('budget','habitacion')" id="budget-tab-habitacion" class="text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200">🏠 Calculadora de habitación</button>
+                            <button type="button" onclick="medidaSwitchTab('budget','lineas')" id="budget-tab-lineas" class="text-sm px-4 py-1.5 rounded-full bg-amber-600 text-white font-semibold">📐 Líneas libres</button>
+                            <button type="button" onclick="medidaSwitchTab('budget','habitacion')" id="budget-tab-habitacion" class="text-sm px-4 py-1.5 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200">🏠 Calculadora de habitación</button>
                         </div>
                         <!-- TAB: Líneas libres -->
                         <div id="budget-panel-lineas">
-                            <table class="w-full text-xs mb-2">
+                            <div class="overflow-x-auto">
+                            <table class="w-full text-sm mb-2" style="min-width:560px">
                                 <thead><tr class="text-amber-700 border-b border-amber-200">
-                                    <th class="text-left py-1 pr-2 font-medium">Descripción</th>
-                                    <th class="text-center py-1 px-2 font-medium w-24">Ancho</th>
-                                    <th class="text-center py-1 px-2 font-medium w-24">Alto</th>
-                                    <th class="text-right py-1 px-2 font-medium w-24">Total m²</th>
-                                    <th class="w-8"></th>
+                                    <th class="text-left py-2 pr-2 font-semibold">Descripción</th>
+                                    <th class="text-center py-2 px-2 font-semibold w-28">Ancho</th>
+                                    <th class="text-center py-2 px-2 font-semibold w-28">Alto</th>
+                                    <th class="text-right py-2 px-2 font-semibold w-28">Total m²</th>
+                                    <th class="w-10"></th>
                                 </tr></thead>
                                 <tbody id="budget-medidas-rows"></tbody>
                             </table>
+                            </div>
                             <div class="flex items-center justify-between">
                                 <div class="flex gap-2 flex-wrap">
-                                    <button type="button" onclick="medidaAddRow('budget')" class="text-xs bg-amber-600 text-white px-3 py-1 rounded hover:bg-amber-700"><i class="fas fa-plus mr-1"></i>Añadir fila</button>
-                                    <button type="button" onclick="medidaClear('budget')" class="text-xs border border-amber-400 text-amber-700 px-3 py-1 rounded hover:bg-amber-100">Limpiar</button>
+                                    <button type="button" onclick="medidaAddRow('budget')" class="text-sm bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700"><i class="fas fa-plus mr-1"></i>Añadir fila</button>
+                                    <button type="button" onclick="medidaClear('budget')" class="text-sm border border-amber-400 text-amber-700 px-4 py-2 rounded-lg hover:bg-amber-100">Limpiar</button>
                                     <button type="button" onclick="medidaInsertLines('budget')" class="text-xs bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"><i class="fas fa-file-import mr-1"></i>Añadir como líneas de presupuesto</button>
                                 </div>
-                                <span class="text-xs text-amber-700">Total: <strong id="budget-medidas-total" class="text-amber-900">0,00 m²</strong></span>
+                                <span class="text-sm text-amber-700">Total: <strong id="budget-medidas-total" class="text-amber-900">0,00 m²</strong></span>
                             </div>
                         </div>
                         <!-- TAB: Calculadora de habitación -->
@@ -5521,15 +5527,15 @@
                             <div class="grid grid-cols-3 gap-3 mb-3">
                                 <div>
                                     <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Ancho (m)</label>
-                                    <input type="number" id="budget-hab-ancho" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded px-2 py-1.5 text-sm text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('budget')">
+                                    <input type="number" id="budget-hab-ancho" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('budget')">
                                 </div>
                                 <div>
                                     <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Largo (m)</label>
-                                    <input type="number" id="budget-hab-largo" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded px-2 py-1.5 text-sm text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('budget')">
+                                    <input type="number" id="budget-hab-largo" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('budget')">
                                 </div>
                                 <div>
                                     <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Alto (m)</label>
-                                    <input type="number" id="budget-hab-alto" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded px-2 py-1.5 text-sm text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('budget')">
+                                    <input type="number" id="budget-hab-alto" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('budget')">
                                 </div>
                             </div>
                             <div id="budget-hab-resultados" class="hidden">
@@ -8917,6 +8923,8 @@
                     if (ti) ti.value = tgToken;
                     if (ci) ci.value = tgChatId;
                     if (ah && c.autoHora) ah.value = c.autoHora;
+                    const ft = document.getElementById('tg-auto-footer');
+                    if (ft && c.footer !== undefined) ft.value = c.footer;
                     tgRefreshAutoUI();
                     if (tgToken && tgChatId) { tgStartPolling(); if (tgAutoEnabled) tgScheduleAuto(); }
                 } catch(e) {}
@@ -8925,7 +8933,7 @@
                 tgToken  = (document.getElementById('tg-token')?.value  || '').trim();
                 tgChatId = (document.getElementById('tg-chatid')?.value || '').trim();
                 const ah = document.getElementById('tg-auto-hora')?.value || '08:00';
-                try { localStorage.setItem(TG_CFG_KEY, JSON.stringify({ token:tgToken, chatId:tgChatId, autoEnabled:tgAutoEnabled, autoHora:ah })); } catch(e) {}
+                try { localStorage.setItem(TG_CFG_KEY, JSON.stringify({ token:tgToken, chatId:tgChatId, autoEnabled:tgAutoEnabled, autoHora:ah, footer:(document.getElementById('tg-auto-footer')?.value ?? undefined) })); } catch(e) {}
             };
 
             // ── API helpers ──
@@ -8993,6 +9001,8 @@
                         const msg = upd.message || upd.channel_post;
                         if (msg?.text && String(msg.chat.id) === String(tgChatId)) {
                             tgAddBubble({ text: msg.text, from: 'them', time: new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) });
+                            // Responder solo a mensajes recientes (no a los acumulados de cuando el programa estaba cerrado)
+                            if ((Date.now()/1000 - (msg.date || 0)) < 900) { try { await tgHandleIncoming(msg.text); } catch(e) { console.warn('[TG] asistente', e); } }
                         }
                     }
                 }
@@ -9142,6 +9152,18 @@
                     for(let i=0;i<30&&missing.length<7;i++){chk.setDate(chk.getDate()-1);if(chk.getDay()===0)continue;const ds=chk.toISOString().split('T')[0];if(!filled.has(ds))missing.push(ds);}
                     if (missing.length) { lines.push(`📅 *${missing.length} día(s) sin rellenar (últimas 4 sem.):*`); missing.slice(0,4).forEach(d=>{const lbl=new Date(d+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});lines.push(`  • ${lbl}`);}); if(missing.length>4)lines.push(`  ...y ${missing.length-4} más`); }
 
+                    // Actividad de usuarios (últimas 24 h)
+                    try {
+                        const since = Date.now() - 86400000;
+                        const act = (appData.adminNotifications||[]).filter(n => n && n.fecha && new Date(n.fecha).getTime() >= since);
+                        if (act.length) {
+                            lines.push(`👥 *Actividad de usuarios (24 h): ${act.length}*`);
+                            act.slice(-6).forEach(n => {
+                                const txt = n.tipo === 'login' ? `${n.label} se conectó` : n.tipo === 'eliminacion' ? `${n.by} eliminó ${n.label}` : `${n.by}: ${n.label}`;
+                                lines.push('  • ' + String(txt).replace(/[*_`\[]/g,'').slice(0,90));
+                            });
+                        }
+                    } catch(e) {}
                     if (lines.length <= 3) lines.push('✅ Sin alertas pendientes. Todo en orden.');
                     alertMsg = lines.join('\n');
                 }
@@ -9150,6 +9172,7 @@
                 if (!alertMsg) alertMsg = `📊 *ObraManager Pro*\n${new Date().toLocaleDateString('es-ES')}\nNo se pudieron cargar los datos.`;
 
                 const ok = await tgSend(alertMsg);
+                if (ok) { const _ft = window.tgGetFooter ? window.tgGetFooter() : ''; if (_ft) await tgSendPlain(_ft); }
                 if (st) st.textContent = ok ? '✅ Alertas enviadas por Telegram' : '❌ Error al enviar — revisa token y Chat ID';
                 if (ok) tgAddBubble({ text: alertMsg, from: 'me', time: new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) });
             };
@@ -9170,36 +9193,172 @@
                 tgAutoEnabled = !tgAutoEnabled;
                 tgRefreshAutoUI();
                 window.tgSaveCfg();
-                if (tgAutoEnabled) tgScheduleAuto(); else clearTimeout(tgAutoTimer);
+                if (tgAutoEnabled) {
+                    // Si ya pasó la hora de hoy, el primer aviso será mañana (no enviar de golpe al activar)
+                    const _h = (document.getElementById('tg-auto-hora')?.value || '08:00').split(':').map(Number);
+                    const _n = new Date();
+                    if (_n.getHours()*60 + _n.getMinutes() >= _h[0]*60 + _h[1]) { try { localStorage.setItem('obramanager_tg_lastauto', tgLocalDay()); } catch(e) {} }
+                    tgScheduleAuto();
+                } else clearInterval(tgAutoTimer);
             };
-            function tgScheduleAuto() {
-                clearTimeout(tgAutoTimer);
-                if (!tgAutoEnabled) return;
+            // Revisa cada 30 s (aguanta suspensión del PC y reinicios). Guarda el día del último envío.
+            function tgLocalDay() { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+            function tgCheckAuto() {
+                if (!tgAutoEnabled || !tgToken || !tgChatId) return;
                 const hora = document.getElementById('tg-auto-hora')?.value || '08:00';
                 const [hh,mm] = hora.split(':').map(Number);
-                const now = new Date(), tgt = new Date(now);
-                tgt.setHours(hh,mm,0,0);
-                if (tgt <= now) tgt.setDate(tgt.getDate()+1);
-                const ms = tgt - now;
-                tgAutoTimer = setTimeout(async () => {
-                    const todayStr = new Date().toISOString().split('T')[0];
-                    if (tgLastAutoDate !== todayStr) { tgLastAutoDate = todayStr; window.tgSendAlertsNow(); }
-                    tgScheduleAuto();
-                }, ms);
+                const now = new Date();
+                const today = tgLocalDay();
+                if (localStorage.getItem('obramanager_tg_lastauto') === today) return;
+                if (now.getHours()*60 + now.getMinutes() >= hh*60 + mm) {
+                    try { localStorage.setItem('obramanager_tg_lastauto', today); } catch(e) {}
+                    window.tgSendAlertsNow();
+                }
+            }
+            function tgScheduleAuto() {
+                clearInterval(tgAutoTimer);
+                if (!tgAutoEnabled) return;
+                tgAutoTimer = setInterval(tgCheckAuto, 30000);
+                tgCheckAuto();
                 // También reaccionar al tick de Electron si está disponible
                 if (window.electronFS?.onAutoSendTick && !window._tgElectronTickRegistered) {
                     window._tgElectronTickRegistered = true;
                     window.electronFS.onAutoSendTick(({ time }) => {
                         if (!tgAutoEnabled) return;
                         const h = document.getElementById('tg-auto-hora')?.value || '08:00';
-                        if (time === h) {
-                            const todayStr = new Date().toISOString().split('T')[0];
-                            if (tgLastAutoDate !== todayStr) { tgLastAutoDate = todayStr; window.tgSendAlertsNow(); }
-                        }
+                        if (time === h) tgCheckAuto();
                     });
                 }
             }
 
+
+            // ══════ MENSAJE FINAL + ASISTENTE (responde preguntas escritas al bot) ══════
+            const TG_DEFAULT_FOOTER = '📲 Abrir ObraManager:\nhttps://antonioreboso.github.io/obramanager/index_android.html';
+            window.tgGetFooter = function() {
+                try {
+                    const c = JSON.parse(localStorage.getItem(TG_CFG_KEY) || '{}');
+                    const el = document.getElementById('tg-auto-footer');
+                    if (el) return el.value.trim();
+                    return (c.footer !== undefined ? c.footer : TG_DEFAULT_FOOTER).trim();
+                } catch(e) { return TG_DEFAULT_FOOTER; }
+            };
+            async function tgSendPlain(text) {
+                if (!tgToken || !tgChatId || !text) return false;
+                const r = await tgApi('sendMessage', { chat_id: tgChatId, text: String(text).slice(0, 4000) });
+                return r?.ok;
+            }
+            async function tgReply(text) {
+                const ok = await tgSendPlain(text);
+                tgAddBubble({ text, from: 'me' });
+                return ok;
+            }
+            const TG_STOP = new Set(('a al algo ante bajo como con cual cuales cuando cuanto cuantos cuantas de del desde donde dime el ella ellos en entre era es esa ese eso esta este esto fue ha han hay la las le les lo los me mi mis mira miras mirame muy necesito no nos o para pero por que quiero se si sin sobre su sus te tu un una uno unos unas y ya ' +
+                'registro registros diario diarios obra obras trabajo trabajos precio precios cuesta cuestan vale valen cobro cobrar cobras sale coste costo tarifa tarifas empezo empezado empezamos empieza empezar comenzo comenzado comenzar inicio iniciado inicia ultimo ultima ultimos fecha dia dias ver busca buscar sabes saber puedes decir decirme dame pasame hicimos hicieron hemos he mas menos tiene tenemos hacer hace estaba esta estan').split(/\s+/));
+            function tgNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+            function tgStem(w) { return (w.length > 4 && w.endsWith('s')) ? w.slice(0, -1) : w; }
+            function tgStemStr(s) { return tgNorm(s).split(' ').map(tgStem).join(' '); }
+            function tgKeywords(q) { return tgNorm(q).split(' ').filter(w => w.length > 1 && !TG_STOP.has(w)).map(tgStem); }
+            function tgScore(kws, hay) { let n = 0; kws.forEach(k => { if (hay.includes(k)) n++; }); return n; }
+            function tgBest(rows, kws) {
+                if (!rows.length) return [];
+                const max = Math.max(...rows.map(r => r.score));
+                if (max < Math.ceil(kws.length / 2)) return [];
+                return rows.filter(r => r.score === max);
+            }
+            function tgFmtDate(d) { return new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+            function tgMoney(n) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' €'; }
+
+            function tgFindObras(kws) {
+                const rows = (appData.worksites || []).map(ws => ({ ws, score: tgScore(kws, tgStemStr((ws.name || '') + ' ' + (ws.groupName || '') + ' ' + (ws.address || ''))) })).filter(r => r.score > 0);
+                return tgBest(rows, kws).map(r => r.ws);
+            }
+            function tgObraInfo(ws) {
+                const dates = [];
+                Object.entries(appData.dailyRecords || {}).forEach(([d, rec]) => {
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !rec) return;
+                    const ids = (rec.workSiteIds && rec.workSiteIds.length) ? rec.workSiteIds : [rec.workSiteId];
+                    if (ids.some(i => i != null && String(i) === String(ws.id))) dates.push(d);
+                });
+                dates.sort();
+                let t = '🏗️ ' + (ws.name || 'Obra');
+                if (dates.length) {
+                    t += '\n• Empezó (primer registro diario): ' + tgFmtDate(dates[0]);
+                    t += '\n• Último registro: ' + tgFmtDate(dates[dates.length - 1]);
+                    t += '\n• Días con registro: ' + dates.length;
+                } else t += '\n• No hay registros diarios de esta obra.';
+                const est = { active: 'En curso', completed: 'Terminada', paused: 'Pausada' }[ws.status] || ws.status;
+                if (est) t += '\n• Estado: ' + est;
+                if (ws.progress) t += '\n• Avance: ' + ws.progress + '%';
+                return t;
+            }
+            function tgFindPrecios(kws) {
+                const pn = appData.preciosNuestros || { categorias: [], articulos: [] };
+                const cat = id => ((pn.categorias || []).find(c => c.id === id) || {}).nombre || '';
+                const rows = (pn.articulos || []).map(a => ({ a, score: tgScore(kws, tgStemStr((a.nombre || '') + ' ' + (a.descripcion || '') + ' ' + cat(a.catId))) })).filter(r => r.score > 0);
+                return tgBest(rows, kws).slice(0, 6).map(r => ({ a: r.a, cat: cat(r.a.catId) }));
+            }
+            function tgPendientesText() {
+                const pend = (appData.invoices || []).filter(i => i.status !== 'paid' && i.status !== 'cancelled');
+                if (!pend.length) return '✅ No hay facturas de cliente pendientes de cobro.';
+                const total = pend.reduce((s, i) => s + (parseFloat(i.total) || 0), 0);
+                let t = '📄 Facturas pendientes de cobro: ' + pend.length + ' · Total ' + tgMoney(total);
+                pend.slice(0, 8).forEach(i => {
+                    const cn = i.clientName || ((appData.clients || []).find(c => c.id === i.clientId) || {}).name || 'Cliente';
+                    t += '\n• ' + (i.number || '') + ' — ' + cn + ' — ' + tgMoney(i.total);
+                });
+                if (pend.length > 8) t += '\n…y ' + (pend.length - 8) + ' más';
+                return t;
+            }
+            const TG_HELP = '🤖 ObraManager Pro — puedes preguntarme, por ejemplo:\n' +
+                '• ¿Cuándo empezó la obra García?\n' +
+                '• ¿Cuál es el último registro de la obra Calle Mayor?\n' +
+                '• Precio de pintura plástica\n' +
+                '• ¿Cuánto cuesta alicatado?\n' +
+                '• Facturas pendientes\n' +
+                '• Alertas (te mando el resumen de hoy)\n\n' +
+                'Busco en el Registro diario y en Facturación › Precios nuestros.';
+            async function tgHandleIncoming(text) {
+                const n = tgNorm(text);
+                if (!n) return;
+                if (/^(start|ayuda|help|menu|hola|buenas|buenos dias|buenas tardes|buenas noches)\b/.test(n)) return tgReply(TG_HELP);
+                if (/\b(alerta|alertas|aviso|avisos|resumen|parte)\b/.test(n)) { await tgReply('⏳ Preparando el resumen…'); return window.tgSendAlertsNow(); }
+                if (/(factura|facturas|cobros?)/.test(n) && /(pendiente|pendientes|sin cobrar|por cobrar|impagad)/.test(n) || /cuanto me deben/.test(n)) return tgReply(tgPendientesText());
+                const kws = tgKeywords(text);
+                const isPrecio = /\b(precio|precios|cuesta|cuestan|cuanto vale|cuanto valen|cuanto cobr\w*|cuanto sale|tarifa|tarifas|coste|costo)\b/.test(n);
+                const isObra = /(empez|comenz|inicio|inici|arranc|ultim|cuando|fecha|registro)/.test(n);
+                if (!kws.length) return tgReply(isPrecio ? '¿De qué trabajo quieres el precio?' : TG_HELP);
+                const doPrecio = () => {
+                    const res = tgFindPrecios(kws);
+                    if (!res.length) return null;
+                    return '💶 Precios nuestros:\n' + res.map(({ a, cat }) =>
+                        '• ' + a.nombre + ': ' + tgMoney(a.precio) + (a.unidad ? ' / ' + a.unidad : '') + (a.iva !== undefined && a.iva !== '' ? ' (IVA ' + a.iva + '%)' : '') + (cat ? ' · ' + cat : '')).join('\n');
+                };
+                const doObra = () => {
+                    const res = tgFindObras(kws);
+                    if (!res.length) return null;
+                    return res.slice(0, 3).map(tgObraInfo).join('\n\n') + (res.length > 3 ? '\n\n…hay ' + (res.length - 3) + ' obras más con ese nombre; concreta más.' : '');
+                };
+                let out = null;
+                if (isPrecio) out = doPrecio() || doObra();
+                else if (isObra) out = doObra() || doPrecio();
+                else out = doObra() || doPrecio();
+                if (!out) out = '🤔 No he encontrado nada de «' + kws.join(' ') + '» ni en las obras/registro diario ni en Precios nuestros.\n\n' + TG_HELP;
+                return tgReply(out);
+            }
+            window.tgHandleIncoming = tgHandleIncoming;
+
+            // Cambio de hora: refresca el texto de estado y permite que hoy aún se envíe si la hora nueva no ha pasado
+            window.tgHoraChanged = function() {
+                window.tgSaveCfg();
+                const h = (document.getElementById('tg-auto-hora')?.value || '08:00').split(':').map(Number);
+                const n = new Date();
+                try {
+                    if (n.getHours()*60 + n.getMinutes() < h[0]*60 + h[1]) localStorage.removeItem('obramanager_tg_lastauto');
+                    else localStorage.setItem('obramanager_tg_lastauto', tgLocalDay());
+                } catch(e) {}
+                tgRefreshAutoUI();
+                if (tgAutoEnabled) tgScheduleAuto();
+            };
             // ── Init ──
             window.tgInit = function() { tgLoadCfg(); tgLoadChat(); };
             window.tgScheduleAuto = tgScheduleAuto;
@@ -23980,6 +24139,7 @@ ${_printBase}</style></head><body>
             if (badge) {
                 badge.textContent = 'Activa: ' + getProfileLabel(profile);
             }
+            if (typeof syncActiveCompanyUI === 'function') syncActiveCompanyUI();
             saveData();
             showNotification('Perfil de empresa cambiado a: ' + (getCompanyDataForProfile(profile).name || getProfileLabel(profile)), 'success');
         }
@@ -24025,9 +24185,8 @@ ${_printBase}</style></head><body>
                 const el = document.getElementById(id);
                 if (el) el.textContent = lbl2;
             });
-            // Active badge
-            const badge = document.getElementById('active-company-badge');
-            if (badge) badge.textContent = 'Activa: ' + getProfileLabel(appData.activeCompanyProfile || 'main');
+            // Active badge + tarjetas + selector oculto (siempre coherentes)
+            if (typeof syncActiveCompanyUI === 'function') syncActiveCompanyUI();
             // Refresh company info previews in open modals
             updateInvoiceCompanyInfo();
             updateBudgetCompanyInfo();
@@ -28184,6 +28343,7 @@ if ('serviceWorker' in navigator) {
                     tipo: 'actividad',
                     icono: iconos[tipo] || '📝'
                 });
+                notifCloudPush(appData.adminNotifications[appData.adminNotifications.length - 1]);
                 if (appData.adminNotifications.length > 500) appData.adminNotifications = appData.adminNotifications.slice(-500);
                 // Guardar y subir a Firebase de inmediato para que el admin lo vea al instante
                 saveData();
@@ -28255,7 +28415,8 @@ if ('serviceWorker' in navigator) {
 
         function notifyAdminDeletion(label) {
             if (!appData.adminNotifications) appData.adminNotifications = [];
-            appData.adminNotifications.push({ id: Date.now(), label, fecha: new Date().toISOString(), by: getLoggedUserName(), read: false, tipo: 'eliminacion' });
+            appData.adminNotifications.push({ id: Date.now() + Math.random(), label, fecha: new Date().toISOString(), by: getLoggedUserName(), read: false, tipo: 'eliminacion' });
+            notifCloudPush(appData.adminNotifications[appData.adminNotifications.length - 1]);
             if (appData.adminNotifications.length > 500) appData.adminNotifications = appData.adminNotifications.slice(-500);
             saveData();
             updateNotificationBell();
@@ -28265,7 +28426,8 @@ if ('serviceWorker' in navigator) {
             // No notificar si el que se conecta es el propio admin
             if (getLoggedUserIsAdmin()) return;
             if (!appData.adminNotifications) appData.adminNotifications = [];
-            appData.adminNotifications.push({ id: Date.now(), label: userName, fecha: new Date().toISOString(), by: userName, read: false, tipo: 'login' });
+            appData.adminNotifications.push({ id: Date.now() + Math.random(), label: userName, fecha: new Date().toISOString(), by: userName, read: false, tipo: 'login' });
+            notifCloudPush(appData.adminNotifications[appData.adminNotifications.length - 1]);
             if (appData.adminNotifications.length > 500) appData.adminNotifications = appData.adminNotifications.slice(-500);
             saveData();
             updateNotificationBell();
@@ -28276,6 +28438,7 @@ if ('serviceWorker' in navigator) {
             if (!bell) return;
             if (!getLoggedUserIsAdmin()) { bell.style.display = 'none'; return; }
             bell.style.display = 'flex';
+            if (typeof notifCloudStart === 'function') notifCloudStart();
             const unread = (appData.adminNotifications || []).filter(n => !n.read).length;
             const badge = bell.querySelector('#notif-count');
             if (badge) {
@@ -28286,7 +28449,9 @@ if ('serviceWorker' in navigator) {
 
         function openNotificationsPanel() {
             const notifs = (appData.adminNotifications || []).slice().reverse();
+            const _wasUnread = notifs.filter(n => !n.read);
             notifs.forEach(n => n.read = true);
+            _wasUnread.forEach(n => notifCloudPush(n));
             updateNotificationBell(); saveData();
             const html = notifs.length === 0 ? '<p class="text-gray-400 text-sm text-center py-8">Sin notificaciones</p>' :
                 notifs.map(n => {
@@ -32009,6 +32174,7 @@ if ('serviceWorker' in navigator) {
 
         function ulsSaveUsers(users) {
             localStorage.setItem('obraUsers', JSON.stringify(users));
+            try { if (typeof ulsCloudPush === 'function') ulsCloudPush(users); } catch(e) {}
         }
 
         function ulsGetActiveUser() {
@@ -34459,7 +34625,9 @@ if ('serviceWorker' in navigator) {
             licPanelInit();
         }
 
-        function ulsInit() {
+        async function ulsInit() {
+            // Traer los usuarios de la nube antes de decidir qué pantalla mostrar
+            try { await Promise.race([ulsCloudPull(), new Promise(r => setTimeout(r, 6000))]); } catch(e) {}
 
             const users = ulsGetUsers();
             // Si no hay usuarios: con licencia de administrador válida se crea el administrador aquí mismo;
@@ -35714,11 +35882,11 @@ Por favor, pon en el concepto: {numero_factura}
             const tr = document.createElement('tr');
             tr.className = 'medida-row';
             tr.innerHTML = `
-                <td class="py-1 pr-2"><input type="text" placeholder="Descripción (opcional)" class="w-full border border-amber-200 rounded px-2 py-1 text-xs bg-white focus:outline-none focus:border-amber-400 medida-desc"></td>
-                <td class="py-1 px-2"><input type="number" placeholder="0,00" step="0.001" min="0" class="w-full border border-amber-200 rounded px-2 py-1 text-xs text-center bg-white focus:outline-none focus:border-amber-400 medida-ancho" oninput="medidaCalcRow(this,'${ctx}')"></td>
-                <td class="py-1 px-2"><input type="number" placeholder="0,00" step="0.001" min="0" class="w-full border border-amber-200 rounded px-2 py-1 text-xs text-center bg-white focus:outline-none focus:border-amber-400 medida-alto"  oninput="medidaCalcRow(this,'${ctx}')"></td>
-                <td class="py-1 pl-2 text-right font-bold text-amber-900 text-xs medida-result w-24">—</td>
-                <td class="py-1 pl-1 text-center w-8"><button type="button" onclick="this.closest('tr').remove();medidaUpdateTotal('${ctx}')" class="text-red-400 hover:text-red-600"><i class="fas fa-times text-xs"></i></button></td>`;
+                <td class="py-1.5 pr-2"><input type="text" placeholder="Descripción (opcional)" class="w-full min-w-[220px] border-2 border-amber-300 rounded-lg px-3 py-2.5 text-base bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 medida-desc"></td>
+                <td class="py-1.5 px-2"><input type="number" placeholder="0,00" step="0.001" min="0" class="w-full border-2 border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 medida-ancho" oninput="medidaCalcRow(this,'${ctx}')"></td>
+                <td class="py-1.5 px-2"><input type="number" placeholder="0,00" step="0.001" min="0" class="w-full border-2 border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 medida-alto"  oninput="medidaCalcRow(this,'${ctx}')"></td>
+                <td class="py-1.5 pl-2 text-right font-bold text-amber-900 text-base medida-result w-28">—</td>
+                <td class="py-1.5 pl-1 text-center w-10"><button type="button" onclick="this.closest('tr').remove();medidaUpdateTotal('${ctx}')" class="text-red-400 hover:text-red-600 p-2"><i class="fas fa-times"></i></button></td>`;
             tbody.appendChild(tr);
             tr.querySelector('.medida-desc').focus();
         }
@@ -35834,13 +36002,13 @@ Por favor, pon en el concepto: {numero_factura}
             if (tab === 'lineas') {
                 lineasPanel.classList.remove('hidden');
                 habPanel.classList.add('hidden');
-                tabLineas.className = 'text-xs px-3 py-1 rounded-full bg-amber-600 text-white font-semibold';
-                tabHab.className    = 'text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200';
+                tabLineas.className = 'text-sm px-4 py-1.5 rounded-full bg-amber-600 text-white font-semibold';
+                tabHab.className    = 'text-sm px-4 py-1.5 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200';
             } else {
                 lineasPanel.classList.add('hidden');
                 habPanel.classList.remove('hidden');
-                tabLineas.className = 'text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200';
-                tabHab.className    = 'text-xs px-3 py-1 rounded-full bg-amber-600 text-white font-semibold';
+                tabLineas.className = 'text-sm px-4 py-1.5 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200';
+                tabHab.className    = 'text-sm px-4 py-1.5 rounded-full bg-amber-600 text-white font-semibold';
             }
         }
 
@@ -36969,6 +37137,166 @@ Por favor, pon en el concepto: {numero_factura}
     window.addEventListener('resize', function () { if (!isMobile()) mobCloseMenu(); });
 })();
 
+</script>
+
+<script id="patch-v7-sync">
+/* ═══════════════════════════════════════════════════════════════
+   v7 — Notificaciones admin en la nube · Usuarios sincronizados ·
+        Empresa activa (tarjetas) · Telegram diario robusto
+   ═══════════════════════════════════════════════════════════════ */
+
+// ── Esperar a que Firebase esté listo ──
+function _v7FbReady(maxMs) {
+    return new Promise(function(resolve) {
+        var t0 = Date.now();
+        (function chk() {
+            if (window._fs && window.db) return resolve(true);
+            if (Date.now() - t0 > (maxMs || 5000)) return resolve(false);
+            setTimeout(chk, 250);
+        })();
+    });
+}
+
+// ═════════ 1) NOTIFICACIONES ADMIN: cada aviso es su propio documento en la nube ═════════
+// Así ningún dispositivo puede pisar los avisos de otro (antes iban dentro del documento general).
+var _NOTIF_COL = 'obramanager_notifs';
+function _notifDocId(n) { return String(n.id).replace(/[^A-Za-z0-9_-]/g, '_'); }
+function notifCloudPush(n) {
+    try {
+        if (!n || !window._fs || !window.db) return;
+        window._fs.setDoc(window._fs.doc(window.db, _NOTIF_COL, _notifDocId(n)), JSON.parse(JSON.stringify(n))).catch(function(){});
+    } catch(e) {}
+}
+var _notifCloudStarted = false;
+function notifCloudStart() {
+    if (_notifCloudStarted) return;
+    if (typeof getLoggedUserIsAdmin !== 'function' || !getLoggedUserIsAdmin()) return;
+    if (!window._fs || !window.db || !window._fs.onSnapshot) { setTimeout(notifCloudStart, 3000); return; }
+    _notifCloudStarted = true;
+    try {
+        window._fs.onSnapshot(window._fs.collection(window.db, _NOTIF_COL), function(snap) {
+            if (!appData.adminNotifications) appData.adminNotifications = [];
+            var map = {};
+            appData.adminNotifications.forEach(function(n) { if (n && n.id != null) map[String(n.id)] = n; });
+            var changed = false;
+            snap.forEach(function(d) {
+                var r = d.data(); if (!r || r.id == null) return;
+                var k = String(r.id), l = map[k];
+                if (!l) { map[k] = r; changed = true; }
+                else if (r.read && !l.read) { l.read = true; changed = true; }
+            });
+            if (changed) {
+                appData.adminNotifications = Object.keys(map).map(function(k){ return map[k]; })
+                    .sort(function(a,b){ return (a.fecha||'') < (b.fecha||'') ? -1 : 1; }).slice(-500);
+                try { if (typeof saveData === 'function') saveData(); } catch(e) {}
+                if (typeof updateNotificationBell === 'function') updateNotificationBell();
+            }
+        }, function() { _notifCloudStarted = false; });
+    } catch(e) { _notifCloudStarted = false; }
+}
+function notifCloudMarkAllRead(list) {
+    (list || []).forEach(function(n) { if (n && n.read) notifCloudPush(n); });
+}
+document.addEventListener('firebaseReady', function() { setTimeout(notifCloudStart, 1500); });
+
+// ═════════ 2) USUARIOS SINCRONIZADOS (todos los dispositivos ven los mismos usuarios) ═════════
+function _ulsIsAdminUser(u) { return !!u && (u.role === 'Administrador' || u.role === 'admin' || u.id === 'admin'); }
+function _ulsCloudRef() { return (window._fs && window.db) ? window._fs.doc(window.db, 'obramanager', 'usuarios') : null; }
+function _ulsStrip(users) { return users.map(function(u) { var c = Object.assign({}, u); delete c.avatar; return c; }); }
+function _ulsUnion(remote, local) {
+    var map = {}; remote.forEach(function(u){ map[u.id] = u; });
+    local.forEach(function(u){ map[u.id] = Object.assign({}, map[u.id] || {}, u); });
+    return Object.keys(map).map(function(k){ return map[k]; });
+}
+function _ulsKeepAvatars(list, local) {
+    return list.map(function(u) {
+        if (!u.avatar) { var l = local.find(function(x){ return x.id === u.id; }); if (l && l.avatar) u = Object.assign({}, u, { avatar: l.avatar }); }
+        return u;
+    });
+}
+async function ulsCloudPull() {
+    var ok = await _v7FbReady(5000);
+    var ref = ok && _ulsCloudRef(); if (!ref) return false;
+    try {
+        var snap = await window._fs.getDoc(ref);
+        var local = ulsGetUsers();
+        var synced = localStorage.getItem('obraUsersSynced') === '1';
+        if (!snap.exists()) {
+            // Primera vez: el equipo que tiene los usuarios (con administrador) los sube
+            if (local.some(_ulsIsAdminUser)) await ulsCloudPush(local, true);
+            return false;
+        }
+        var remote = JSON.parse(snap.data().users || '[]');
+        if (!Array.isArray(remote)) return false;
+        var merged = synced ? remote : _ulsUnion(remote, local);
+        merged = _ulsKeepAvatars(merged, local);
+        localStorage.setItem('obraUsers', JSON.stringify(merged));
+        localStorage.setItem('obraUsersSynced', '1');
+        if (!synced && merged.length > remote.length && local.some(_ulsIsAdminUser)) await ulsCloudPush(merged, true);
+        return true;
+    } catch(e) { console.warn('[usuarios] pull', e); return false; }
+}
+async function ulsCloudPush(users, forceFull) {
+    var ok = await _v7FbReady(4000);
+    var ref = ok && _ulsCloudRef(); if (!ref) return;
+    try {
+        var active = ulsGetActiveUser();
+        var isAdm = forceFull || (typeof getLoggedUserIsAdmin === 'function' && getLoggedUserIsAdmin()) || (!active && users.some(_ulsIsAdminUser));
+        var synced = localStorage.getItem('obraUsersSynced') === '1';
+        var snap = await window._fs.getDoc(ref);
+        var remote = snap.exists() ? JSON.parse(snap.data().users || '[]') : [];
+        var out;
+        if (isAdm) {
+            // Si este equipo nunca había sincronizado, no machacar lo que ya hay en la nube
+            out = (synced || !remote.length) ? users : _ulsUnion(remote, users);
+            if (out !== users) { try { localStorage.setItem('obraUsers', JSON.stringify(_ulsKeepAvatars(out, users))); } catch(e){} }
+        } else if (active) {
+            var me = users.find(function(u){ return u.id === active.id; });
+            if (!me) return;
+            out = remote.filter(function(u){ return u.id !== me.id; }); out.push(me);
+        } else return;
+        await window._fs.setDoc(ref, { users: JSON.stringify(_ulsStrip(out)), updatedAt: new Date().toISOString() });
+        localStorage.setItem('obraUsersSynced', '1');
+    } catch(e) { console.warn('[usuarios] push', e); }
+}
+window.ulsCloudSyncNow = async function() {
+    var local = ulsGetUsers();
+    await ulsCloudPull();
+    if (typeof renderCfgUsersList === 'function') try { renderCfgUsersList(); } catch(e) {}
+    if (typeof showNotification === 'function') showNotification('Usuarios sincronizados (' + ulsGetUsers().length + ')', 'success');
+};
+
+// ═════════ 3) EMPRESA ACTIVA: tarjetas, siempre coherentes con el perfil activo ═════════
+function syncActiveCompanyUI() {
+    var cur = (appData && appData.activeCompanyProfile) || 'main';
+    var sel = document.getElementById('config-active-company');
+    if (sel) sel.value = cur;
+    var badge = document.getElementById('active-company-badge');
+    if (badge) badge.textContent = 'Activa: ' + getProfileLabel(cur);
+    var box = document.getElementById('active-company-cards');
+    if (!box) return;
+    var defs = [
+        { k: 'main',     sub: 'Empresa conjunta', ic: 'fa-building' },
+        { k: 'persona1', sub: 'Perfil individual', ic: 'fa-user' },
+        { k: 'persona2', sub: 'Perfil individual', ic: 'fa-user' }
+    ];
+    box.innerHTML = defs.map(function(d) {
+        var on = d.k === cur;
+        var name = String(getProfileLabel(d.k)).replace(/</g, '&lt;');
+        return '<button type="button" onclick="switchActiveCompany(\'' + d.k + '\')" ' +
+            'class="text-left rounded-xl border-2 p-3 transition-all ' + (on ? 'border-green-500 bg-green-50 shadow' : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50') + '">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<i class="fas ' + d.ic + ' ' + (on ? 'text-green-600' : 'text-gray-400') + '"></i>' +
+              (on ? '<span class="text-[11px] font-bold text-white bg-green-600 rounded-full px-2 py-0.5"><i class="fas fa-check mr-1"></i>ACTIVA</span>'
+                  : '<span class="text-[11px] text-gray-400">Pulsa para activar</span>') +
+            '</div>' +
+            '<div class="font-bold text-sm text-gray-800 leading-tight">' + name + '</div>' +
+            '<div class="text-xs text-gray-500">' + d.sub + '</div></button>';
+    }).join('');
+}
+
+// ═════════ 4) TELEGRAM: aviso diario a prueba de reinicios y suspensión del PC ═════════
+// (el parche real está dentro del módulo Telegram; aquí solo el estado de ayuda)
 </script>
 </body>
 </html>

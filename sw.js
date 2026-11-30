@@ -2,7 +2,7 @@
 // Uso offline + actualización automática de la app
 
 // SUBE ESTE NÚMERO cada vez que publiques una versión nueva
-const CACHE_NAME = 'obramanager-v4';
+const CACHE_NAME = 'obramanager-v5';
 
 // Recursos externos (CDNs): no cambian, se cachean una vez
 const EXTERNAL_RESOURCES = [

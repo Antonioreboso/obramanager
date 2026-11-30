@@ -599,6 +599,120 @@
         @keyframes umsFade { from{opacity:0} to{opacity:1} }
 
         </style>
+<style id="mobile-css">
+/* ═══════════ AJUSTES PARA MÓVIL (solo pantallas estrechas; en PC no cambia nada) ═══════════ */
+#mob-menu-btn, #mob-drawer, #mob-drawer-overlay { display: none; }
+
+@media (max-width: 767px) {
+    html, body { max-width: 100vw; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+    #main-app-shell { height: 100vh; height: 100dvh; max-width: 100vw; }
+    main { overflow-x: hidden; }
+
+    /* ── Barra superior compacta ── */
+    #topbar > div:first-child { padding: 6px 10px !important; gap: 6px; padding-top: max(6px, env(safe-area-inset-top)) !important; }
+    #topbar > div:first-child > div:first-child { min-width: 0; flex: 1 1 auto; }
+    #topbar > div:first-child > div:first-child > button { min-width: 0; gap: 8px !important; }
+    #sidebar-company-name { font-size: 15px !important; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #topbar > div:first-child > div:last-child { gap: 6px !important; flex-shrink: 0; }
+    /* el resto de botones pasan al menú */
+    #uls-switch-mode-btn, #privacy-toggle-btn, #uls-logout-btn, #lic-signout-btn,
+    #topbar-undo-restore-btn, #uls-topbar-badge, #active-profile-topbar, #sidebar-nav { display: none !important; }
+    #manual-save-btn, #admin-notif-bell { padding: 8px 10px !important; }
+    #sync-status-badge { margin-right: 0 !important; }
+
+    #mob-menu-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 40px; height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
+        background: rgba(255,255,255,.12); color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* ── Menú lateral deslizante ── */
+    #mob-drawer-overlay { position: fixed; inset: 0; z-index: 10040; background: rgba(0,0,0,.55); }
+    #mob-drawer-overlay.open { display: block; }
+    #mob-drawer {
+        position: fixed; top: 0; bottom: 0; left: 0; z-index: 10050; width: min(88vw, 340px);
+        display: flex; flex-direction: column; background: #111827; color: #e5e7eb;
+        transform: translateX(-102%); transition: transform .25s ease; box-shadow: 8px 0 30px rgba(0,0,0,.4);
+    }
+    #mob-drawer.open { transform: translateX(0); }
+    #mob-drawer .md-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; padding-top: max(14px, env(safe-area-inset-top)); border-bottom: 1px solid #374151; }
+    #mob-drawer .md-user { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #mob-drawer .md-user small { display: block; font-weight: 400; font-size: 11px; color: #9ca3af; }
+    #mob-drawer .md-close { width: 36px; height: 36px; border-radius: 10px; background: #1f2937; color: #e5e7eb; border: 0; font-size: 20px; }
+    #mob-drawer .md-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 8px 24px; }
+    #mob-drawer .md-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
+    #mob-drawer .md-actions button { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid #374151; background: #1f2937; color: #e5e7eb; font-size: 13px; text-align: left; }
+    #mob-drawer .md-actions button.danger { color: #fca5a5; }
+    #mob-drawer .md-cat { border-radius: 12px; margin-top: 6px; overflow: hidden; background: #1f2937; }
+    #mob-drawer .md-cat-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 13px 14px; background: transparent; border: 0; color: #f3f4f6; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; text-align: left; }
+    #mob-drawer .md-cat-btn .chev { margin-left: auto; opacity: .6; transition: transform .2s; }
+    #mob-drawer .md-cat.open .chev { transform: rotate(180deg); }
+    #mob-drawer .md-items { display: none; padding: 2px 6px 8px; }
+    #mob-drawer .md-cat.open .md-items { display: block; }
+    #mob-drawer .md-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 10px; border: 0; background: transparent; color: #e5e7eb; font-size: 15px; text-align: left; border-radius: 10px; }
+    #mob-drawer .md-item:active { background: #374151; }
+    #mob-drawer .md-item i { width: 22px; text-align: center; }
+
+    /* ── Contenido ── */
+    section.p-6, section.p-4 { padding: 12px !important; }
+    input, select, textarea { max-width: 100%; min-width: 0; font-size: 16px !important; }   /* 16px evita el zoom automático al escribir */
+    input[type="date"], input[type="time"], input[type="month"] { min-width: 0; width: 100%; }
+    .grid.grid-cols-4, .grid.grid-cols-5, .grid.grid-cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .grid.grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .grid > * { min-width: 0; }
+    .flex-1 { min-width: 0; }
+    img, canvas, video { max-width: 100%; }
+
+    /* pestañas (Configuración, Tesorería, etc.): deslizables en horizontal, sin partir el texto */
+    #section-config > .flex.border-b, .flex.overflow-x-auto { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    #section-config > .flex.border-b::-webkit-scrollbar { display: none; }
+    #section-config > .flex.border-b > button { white-space: nowrap; flex-shrink: 0; }
+
+    /* barras de filtros: que se repartan en varias líneas */
+    section .flex.gap-2:not(.flex-col):not(.flex-nowrap):not(.items-center),
+    section .flex.gap-3:not(.flex-col):not(.flex-nowrap):not(.items-center) { flex-wrap: wrap; }
+    section .flex.flex-wrap > input, section .flex.flex-wrap > select { flex: 1 1 140px; }
+
+
+    /* cabeceras de sección (título + botones): se parten en varias líneas en vez de apretarse */
+    section .flex.justify-between.items-center { flex-wrap: wrap; row-gap: 8px; }
+    section .flex:has(> input), section .flex:has(> select) { flex-wrap: wrap; }
+    section .flex:has(> input) > input, section .flex:has(> select) > select { flex: 1 1 140px; min-width: 140px; }
+    #floating-backup-chevron { display: none; }
+
+
+    /* barras de pestañas tipo "píldora" y tablas anchas: se desplazan en horizontal en vez de cortarse */
+    section .flex.w-fit { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    section .flex.w-fit > button { white-space: nowrap; flex-shrink: 0; }
+    main nav.flex { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    main nav.flex > button { white-space: nowrap; flex-shrink: 0; }
+    main table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+    /* ventanas emergentes (modales) a pantalla casi completa */
+    .modal-overlay { padding: 8px !important; align-items: flex-end !important; }
+    .modal-overlay > div { width: 100% !important; max-width: 100% !important; max-height: 94vh; max-height: 94dvh; overflow-y: auto; border-radius: 16px 16px 12px 12px; }
+    .modal-overlay .grid.grid-cols-2, .modal-overlay .grid.grid-cols-3, .modal-overlay .grid.grid-cols-4 { grid-template-columns: minmax(0, 1fr) !important; }
+
+    /* botón flotante de copia de seguridad: más pequeño y sin tapar contenido */
+    #floating-backup-btn { bottom: 12px !important; right: 12px !important; }
+    #floating-backup-btn > div > button { padding: 10px 12px !important; }
+
+
+    /* ── Pantalla de usuarios (diseño claro): en columna y con scroll ── */
+    #user-login-screen.design-b { overflow-y: auto; -webkit-overflow-scrolling: touch; display: block; }
+    #dB-inner { flex-direction: column !important; width: 100% !important; height: auto !important; min-height: 100%; }
+    .dB-left { flex: none; padding: 24px 20px 8px; border-right: none; gap: 14px; }
+    .dB-headline h1 { font-size: 30px; margin-bottom: 8px; }
+    .dB-headline p { max-width: none; }
+    .dB-right { flex: 1 0 auto; padding: 16px 20px 40px; justify-content: flex-start; }
+    .dB-label, .dB-list { max-width: none; }
+    .dB-blob1, .dB-blob2 { display: none; }
+
+    /* avisos a todo el ancho */
+    #notification-container { left: 8px; right: 8px; top: 8px; }
+}
+
+</style>
 </head>
 <body class="bg-gray-100 font-sans">
     <!-- ══ USER LOGIN SCREEN ══ -->
@@ -36663,5 +36777,120 @@ Por favor, pon en el concepto: {numero_factura}
         </div>
     </div>
 
+<script id="mobile-js">
+// ═══════════ MENÚ PARA MÓVIL (hamburguesa) ═══════════
+(function () {
+    function isMobile() { return window.matchMedia('(max-width: 767px)').matches; }
+
+    function ensureDrawer() {
+        if (document.getElementById('mob-drawer')) return;
+        var ov = document.createElement('div'); ov.id = 'mob-drawer-overlay';
+        ov.addEventListener('click', mobCloseMenu);
+        var dr = document.createElement('div'); dr.id = 'mob-drawer';
+        dr.innerHTML = '<div class="md-head"><div class="md-user" id="md-user"></div>' +
+            '<button class="md-close" onclick="mobCloseMenu()" aria-label="Cerrar">&times;</button></div>' +
+            '<div class="md-body" id="md-body"></div>';
+        document.body.appendChild(ov); document.body.appendChild(dr);
+    }
+
+    function ensureButton() {
+        if (document.getElementById('mob-menu-btn')) return;
+        var bar = document.querySelector('#topbar > div:first-child > div:last-child');
+        if (!bar) return;
+        var b = document.createElement('button');
+        b.id = 'mob-menu-btn'; b.type = 'button'; b.setAttribute('aria-label', 'Menú');
+        b.innerHTML = '<i class="fas fa-bars"></i>';
+        b.addEventListener('click', mobOpenMenu);
+        bar.appendChild(b);
+    }
+
+    function visible(el) {
+        if (!el) return false;
+        var n = el;
+        while (n && n !== document.body) { if (n.style && n.style.display === 'none') return false; n = n.parentElement; }
+        return true;
+    }
+
+    function buildMenu() {
+        var body = document.getElementById('md-body'); if (!body) return;
+        var u = null; try { u = JSON.parse(sessionStorage.getItem('obraActiveUser')); } catch (e) {}
+        var un = document.getElementById('md-user');
+        if (un) un.innerHTML = (u && u.name ? u.name : 'Menú') + (u && (u.roleLabel || u.role) ? '<small>' + (u.roleLabel || u.role) + '</small>' : '');
+
+        var html = '<div class="md-actions">';
+        var acts = [
+            ['uls-switch-mode-btn', 'fa-exchange-alt', 'Básico / Completo', ''],
+            ['privacy-toggle-btn', 'fa-eye', 'Ocultar importes', ''],
+            ['uls-logout-btn', 'fa-user-circle', 'Cambiar usuario', ''],
+            ['lic-signout-btn', 'fa-sign-out-alt', 'Cerrar sesión', 'danger']
+        ];
+        acts.forEach(function (a) {
+            var el = document.getElementById(a[0]);
+            if (!el || el.classList.contains('hidden')) return;
+            html += '<button class="' + a[3] + '" data-src="' + a[0] + '"><i class="fas ' + a[1] + '"></i><span>' + a[2] + '</span></button>';
+        });
+        html += '</div>';
+
+        document.querySelectorAll('#sidebar-nav .topnav-cat').forEach(function (cat) {
+            if (cat.style.display === 'none') return;
+            var id = cat.id.replace('cat-wrap-', '');
+            var labelEl = cat.querySelector('.topnav-cat-btn span');
+            var iconEl = cat.querySelector('.topnav-cat-btn i');
+            var items = [];
+            document.querySelectorAll('#cat-items-' + id + ' .topnav-item').forEach(function (a) {
+                if (!visible(a)) return;
+                var ic = a.querySelector('i'), sp = a.querySelectorAll('span');
+                items.push({ id: a.id, icon: ic ? ic.className : 'fas fa-circle', label: sp.length ? sp[sp.length - 1].textContent : a.textContent.trim() });
+            });
+            if (!items.length) return;
+            html += '<div class="md-cat"><button class="md-cat-btn" type="button">' +
+                '<i class="' + (iconEl ? iconEl.className.replace(/text-\w+/g, '') : 'fas fa-folder') + '" style="' + (iconEl ? iconEl.getAttribute('style') || '' : '') + '"></i>' +
+                '<span>' + (labelEl ? labelEl.textContent : id) + '</span><i class="fas fa-chevron-down chev"></i></button><div class="md-items">';
+            items.forEach(function (it) {
+                html += '<button class="md-item" type="button" data-nav="' + it.id + '"><i class="' + it.icon + '"></i><span>' + it.label + '</span></button>';
+            });
+            html += '</div></div>';
+        });
+        body.innerHTML = html;
+
+        body.querySelectorAll('.md-cat-btn').forEach(function (b) {
+            b.addEventListener('click', function () { b.parentElement.classList.toggle('open'); });
+        });
+        body.querySelectorAll('.md-item').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var t = document.getElementById(b.getAttribute('data-nav'));
+                mobCloseMenu();
+                if (t) setTimeout(function () { t.click(); }, 60);
+            });
+        });
+        body.querySelectorAll('.md-actions button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var t = document.getElementById(b.getAttribute('data-src'));
+                mobCloseMenu();
+                if (t) setTimeout(function () { t.click(); }, 60);
+            });
+        });
+        // abrir la categoría de la sección actual
+        var firstCat = body.querySelector('.md-cat'); if (firstCat) firstCat.classList.add('open');
+    }
+
+    window.mobOpenMenu = function () {
+        ensureDrawer(); buildMenu();
+        document.getElementById('mob-drawer-overlay').classList.add('open');
+        document.getElementById('mob-drawer').classList.add('open');
+    };
+    window.mobCloseMenu = function () {
+        var o = document.getElementById('mob-drawer-overlay'), d = document.getElementById('mob-drawer');
+        if (o) o.classList.remove('open'); if (d) d.classList.remove('open');
+    };
+
+    function init() { ensureDrawer(); ensureButton(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    // por si la barra se crea después
+    setTimeout(init, 800); setTimeout(init, 2500);
+    window.addEventListener('resize', function () { if (!isMobile()) mobCloseMenu(); });
+})();
+
+</script>
 </body>
 </html>

@@ -4607,37 +4607,141 @@
                 <div id="cat-overview-content"></div>
             </section>
 
+            <!-- ===== CALCULADORA DE MEDIDAS (independiente) ===== -->
+            <section id="section-calc-medidas" class="p-6 hidden">
+                <h2 class="text-2xl font-bold mb-1 flex items-center gap-2"><i class="fas fa-ruler-combined text-amber-600"></i> Calculadora de Medidas</h2>
+                <p class="text-gray-500 text-sm mb-4">Suma metros cuadrados de varias medidas o calcula paredes, suelo y techo de una habitación. Es de uso interno: no se guarda ni aparece en ningún documento. Para pasar las medidas a una factura o presupuesto, usa la misma calculadora dentro de cada uno.</p>
+                <div class="mt-4">
+                    
+                    <div id="calcmed-medidas-block" class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                        <h4 class="font-semibold text-amber-800 text-sm flex items-center gap-2 mb-2">
+                            <i class="fas fa-ruler-combined"></i> Calculadora de Medidas
+                            
+                        </h4>
+
+                        <!-- Pestañas -->
+                        <div class="flex gap-1 mb-3">
+                            <button type="button" onclick="medidaSwitchTab('calcmed','lineas')" id="calcmed-tab-lineas" class="text-sm px-4 py-1.5 rounded-full bg-amber-600 text-white font-semibold">📐 Líneas libres</button>
+                            <button type="button" onclick="medidaSwitchTab('calcmed','habitacion')" id="calcmed-tab-habitacion" class="text-sm px-4 py-1.5 rounded-full bg-amber-100 text-amber-700 font-semibold hover:bg-amber-200">🏠 Calculadora de habitación</button>
+                        </div>
+
+                        <!-- TAB: Líneas libres (existente) -->
+                        <div id="calcmed-panel-lineas">
+                            <div class="overflow-x-auto">
+                            <table class="w-full text-sm mb-2" style="min-width:560px">
+                                <thead><tr class="text-amber-700 border-b border-amber-200">
+                                    <th class="text-left py-2 pr-2 font-semibold">Descripción</th>
+                                    <th class="text-center py-2 px-2 font-semibold w-28">Ancho</th>
+                                    <th class="text-center py-2 px-2 font-semibold w-28">Alto</th>
+                                    <th class="text-right py-2 px-2 font-semibold w-28">Total m²</th>
+                                    <th class="w-10"></th>
+                                </tr></thead>
+                                <tbody id="calcmed-medidas-rows"></tbody>
+                            </table>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex gap-2 flex-wrap">
+                                    <button type="button" onclick="medidaAddRow('calcmed')" class="text-sm bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700"><i class="fas fa-plus mr-1"></i>Añadir fila</button>
+                                    <button type="button" onclick="medidaClear('calcmed')" class="text-sm border border-amber-400 text-amber-700 px-4 py-2 rounded-lg hover:bg-amber-100">Limpiar</button>
+                                    
+                                </div>
+                                <span class="text-sm text-amber-700">Total: <strong id="calcmed-medidas-total" class="text-amber-900">0,00 m²</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Calculadora de habitación -->
+                        <div id="calcmed-panel-habitacion" class="hidden">
+                            <div class="grid grid-cols-3 gap-3 mb-3">
+                                <div>
+                                    <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Ancho (m)</label>
+                                    <input type="number" id="calcmed-hab-ancho" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('calcmed')">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Largo (m)</label>
+                                    <input type="number" id="calcmed-hab-largo" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('calcmed')">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-semibold text-amber-700 block mb-1">📏 Alto (m)</label>
+                                    <input type="number" id="calcmed-hab-alto" step="0.01" min="0" placeholder="0,00" class="w-full border border-amber-300 rounded-lg px-2 py-2.5 text-base text-center bg-white focus:outline-none focus:border-amber-500" oninput="habitacionCalc('calcmed')">
+                                </div>
+                            </div>
+                            <!-- Resultados -->
+                            <div id="calcmed-hab-resultados" class="hidden">
+                                <div class="grid grid-cols-2 gap-2 mb-3 text-xs">
+                                    <div class="bg-white border border-amber-200 rounded-lg p-3">
+                                        <div class="text-amber-600 font-semibold mb-1">🟫 Suelo / Techo</div>
+                                        <div class="text-lg font-bold text-amber-900" id="calcmed-hab-suelo">—</div>
+                                        <div class="text-amber-500 text-xs">Ancho × Largo</div>
+                                    </div>
+                                    <div class="bg-white border border-amber-200 rounded-lg p-3">
+                                        <div class="text-amber-600 font-semibold mb-1">🟧 4 Paredes</div>
+                                        <div class="text-lg font-bold text-amber-900" id="calcmed-hab-paredes">—</div>
+                                        <div class="text-amber-500 text-xs">(Ancho+Largo) × 2 × Alto</div>
+                                    </div>
+                                    <div class="bg-white border border-amber-200 rounded-lg p-3">
+                                        <div class="text-amber-600 font-semibold mb-1">🟦 Pared frontal/trasera</div>
+                                        <div class="text-lg font-bold text-amber-900" id="calcmed-hab-frontal">—</div>
+                                        <div class="text-amber-500 text-xs">Ancho × Alto × 2</div>
+                                    </div>
+                                    <div class="bg-white border border-amber-200 rounded-lg p-3">
+                                        <div class="text-amber-600 font-semibold mb-1">🟩 Pared lateral</div>
+                                        <div class="text-lg font-bold text-amber-900" id="calcmed-hab-lateral">—</div>
+                                        <div class="text-amber-500 text-xs">Largo × Alto × 2</div>
+                                    </div>
+                                </div>
+                                <div class="bg-amber-100 border border-amber-300 rounded-lg p-3 mb-3 text-xs">
+                                    <div class="font-bold text-amber-900 text-sm mb-2">➕ Añadir a la factura:</div>
+                                    <div class="flex flex-wrap gap-2">
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="calcmed-hab-empty" class="text-center text-amber-500 text-xs py-4">Introduce las medidas de la habitación para ver los cálculos</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- ===== CALCULADORA PRECIO M² ===== -->
             <section id="section-calc-m2" class="p-6 hidden">
                 <h2 class="text-2xl font-bold mb-1 flex items-center gap-2"><i class="fas fa-calculator text-indigo-500"></i> Calculadora de Precio por m²</h2>
-                <p class="text-gray-500 text-sm mb-6">Calcula el coste real por m² y el precio que debes cobrar al cliente, incluyendo materiales, mano de obra, gastos generales y margen de beneficio.</p>
+                <p class="text-gray-500 text-sm mb-5">Apunta el precio actual de cada producto <b>tal y como lo compras</b> (por unidad, caja, saco, m²…). La calculadora lo convierte a coste por m², añade la merma y te da el precio que debes cobrar al cliente.</p>
+
+                <!-- Superficie -->
+                <div class="bg-white rounded-xl shadow p-5 mb-5">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-vector-square text-blue-500"></i> Superficie a ejecutar</h3>
+                    <div class="flex items-center gap-3 max-w-md">
+                        <input type="number" id="calc-m2-superficie" class="flex-1 border-2 border-gray-200 rounded-lg px-3 py-2.5 text-lg font-bold text-center focus:outline-none focus:border-indigo-400" placeholder="0" min="0" step="0.1" oninput="calcM2Changed()" value="">
+                        <span class="text-gray-500 font-semibold">m²</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2">Opcional. Si la rellenas, te digo cuánto material comprar y reparto los gastos generales por m².</p>
+                </div>
+
+                <!-- Productos (ancho completo) -->
+                <div class="bg-white rounded-xl shadow p-5 mb-5">
+                    <div class="flex items-center justify-between flex-wrap gap-2 mb-1">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-boxes text-orange-500"></i> Productos y materiales</h3>
+                        <button onclick="calcM2AddProd()" class="text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg px-4 py-2 flex items-center gap-2 font-semibold"><i class="fas fa-plus"></i> Añadir producto</button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Elige para cada producto cómo se convierte a m²: <b>«cubre X m²»</b> (placas, rollos, sacos), <b>«se gasta X por m²»</b> (tornillos, cajas) o <b>«ya está por m²»</b>. La merma es el % extra que se pierde en obra (cortes, roturas, sobrantes).</p>
+                    <datalist id="calc-ud-list"><option value="ud"><option value="placa"><option value="caja"><option value="saco"><option value="paquete"><option value="bote"><option value="rollo"><option value="barra"><option value="m²"><option value="ml"><option value="kg"><option value="l"></datalist>
+                    <div id="calc-prod-list" class="space-y-3 mb-3"></div>
+                    <div class="pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                        <div class="flex justify-between sm:block"><span class="text-gray-500">Materiales (con merma)</span> <span class="font-bold text-orange-600 sm:block text-base" id="calc-total-materiales">0,00 €</span></div>
+                        <div class="flex justify-between sm:block"><span class="text-gray-500">Coste materiales por m²</span> <span class="font-bold text-orange-600 sm:block text-base" id="calc-mat-m2">—</span></div>
+                        <div class="flex justify-between sm:block"><span class="text-gray-500">De los cuales, merma por m²</span> <span class="font-bold text-red-500 sm:block text-base" id="calc-merma-m2">—</span></div>
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
                     <!-- COLUMNA IZQUIERDA: inputs -->
                     <div class="space-y-5">
-
-                        <!-- Superficie -->
-                        <div class="bg-white rounded-xl shadow p-5">
-                            <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-vector-square text-blue-500"></i> Superficie a ejecutar</h3>
-                            <div class="flex items-center gap-3">
-                                <input type="number" id="calc-m2-superficie" class="flex-1 border rounded-lg px-3 py-2 text-lg font-bold text-center" placeholder="0" min="0" step="0.1" oninput="calcM2Recalcular()" value="">
-                                <span class="text-gray-500 font-semibold">m²</span>
-                            </div>
-                        </div>
-
-                        <!-- Materiales -->
-                        <div class="bg-white rounded-xl shadow p-5">
-                            <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-boxes text-orange-500"></i> Materiales</h3>
-                            <div id="calc-materiales-list" class="space-y-2 mb-3"></div>
-                            <button onclick="calcM2AddMaterial()" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1 border border-blue-200 rounded-lg px-3 py-1.5 hover:bg-blue-50 transition-colors">
-                                <i class="fas fa-plus"></i> Añadir material
-                            </button>
-                            <div class="mt-3 pt-3 border-t flex justify-between text-sm">
-                                <span class="text-gray-500">Total materiales</span>
-                                <span class="font-bold text-orange-600" id="calc-total-materiales">0,00 €</span>
-                            </div>
-                        </div>
 
                         <!-- Mano de obra -->
                         <div class="bg-white rounded-xl shadow p-5">
@@ -4665,27 +4769,57 @@
                             </div>
                         </div>
 
+                        <!-- Merma total -->
+                        <div class="bg-white rounded-xl shadow p-5">
+                            <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-recycle text-red-500"></i> Merma / pérdida total de materiales</h3>
+                            <div class="flex items-center gap-3">
+                                <input type="range" id="calc-merma-slider" min="0" max="50" step="1" value="0" oninput="document.getElementById('calc-merma-input').value=this.value; calcM2Changed()" class="flex-1 accent-red-500">
+                                <input type="number" id="calc-merma-input" class="w-20 border rounded-lg px-3 py-2 text-center font-bold" min="0" max="100" value="0" oninput="document.getElementById('calc-merma-slider').value=Math.min(this.value,50); calcM2Changed()">
+                                <span class="text-gray-500 font-semibold">%</span>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2">Se suma sobre <b>todos</b> los materiales. Si además pones merma en un producto, se aplican las dos (la del producto y esta).</p>
+                        </div>
+
                         <!-- Margen de beneficio -->
                         <div class="bg-white rounded-xl shadow p-5">
                             <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-percentage text-green-500"></i> Margen de beneficio</h3>
                             <div class="flex items-center gap-3">
-                                <input type="range" id="calc-margen-slider" min="0" max="100" step="1" value="20" oninput="document.getElementById('calc-margen-input').value=this.value; calcM2Recalcular()" class="flex-1 accent-green-500">
-                                <input type="number" id="calc-margen-input" class="w-20 border rounded-lg px-3 py-2 text-center font-bold" min="0" max="200" value="20" oninput="document.getElementById('calc-margen-slider').value=Math.min(this.value,100); calcM2Recalcular()">
+                                <input type="range" id="calc-margen-slider" min="0" max="100" step="1" value="20" oninput="document.getElementById('calc-margen-input').value=this.value; calcM2Changed()" class="flex-1 accent-green-500">
+                                <input type="number" id="calc-margen-input" class="w-20 border rounded-lg px-3 py-2 text-center font-bold" min="0" max="200" value="20" oninput="document.getElementById('calc-margen-slider').value=Math.min(this.value,100); calcM2Changed()">
                                 <span class="text-gray-500 font-semibold">%</span>
                             </div>
-                            <p class="text-xs text-gray-400 mt-2">El margen se aplica sobre el coste total (materiales + mano de obra + gastos generales).</p>
+                            <p class="text-xs text-gray-400 mt-2">El margen se aplica sobre el coste total (materiales con merma + mano de obra + gastos generales).</p>
                         </div>
                     </div>
 
                     <!-- COLUMNA DERECHA: resultados -->
                     <div class="space-y-5">
 
+                        <!-- Precio por m² — el número grande -->
+                        <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-xl shadow-lg p-6 text-white">
+                            <p class="text-indigo-200 text-sm font-semibold uppercase tracking-wide mb-1">Precio a cobrar al cliente</p>
+                            <div class="flex items-end gap-3 mb-4">
+                                <span class="text-5xl font-black" id="calc-precio-m2-grande">—</span>
+                                <span class="text-2xl font-bold text-indigo-300 mb-1">€/m²</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 text-sm">
+                                <div class="bg-indigo-700 bg-opacity-50 rounded-lg p-3">
+                                    <p class="text-indigo-300 text-xs mb-1">Coste por m²</p>
+                                    <p class="font-bold text-white text-lg" id="calc-coste-m2">—</p>
+                                </div>
+                                <div class="bg-indigo-700 bg-opacity-50 rounded-lg p-3">
+                                    <p class="text-indigo-300 text-xs mb-1">Beneficio por m²</p>
+                                    <p class="font-bold text-green-300 text-lg" id="calc-beneficio-m2">—</p>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Resumen de costes -->
                         <div class="bg-white rounded-xl shadow p-5">
                             <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-pie text-indigo-500"></i> Resumen de costes</h3>
                             <div class="space-y-2 text-sm">
                                 <div class="flex justify-between py-2 border-b">
-                                    <span class="text-gray-600 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span> Materiales</span>
+                                    <span class="text-gray-600 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span> Materiales <span class="text-xs text-red-500" id="calc-res-merma-txt"></span></span>
                                     <span class="font-semibold" id="calc-res-materiales">0,00 €</span>
                                 </div>
                                 <div class="flex justify-between py-2 border-b">
@@ -4711,23 +4845,10 @@
                             </div>
                         </div>
 
-                        <!-- Precio por m² — el número grande -->
-                        <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-xl shadow-lg p-6 text-white">
-                            <p class="text-indigo-200 text-sm font-semibold uppercase tracking-wide mb-1">Precio a cobrar al cliente</p>
-                            <div class="flex items-end gap-3 mb-4">
-                                <span class="text-5xl font-black" id="calc-precio-m2-grande">—</span>
-                                <span class="text-2xl font-bold text-indigo-300 mb-1">€/m²</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3 text-sm">
-                                <div class="bg-indigo-700 bg-opacity-50 rounded-lg p-3">
-                                    <p class="text-indigo-300 text-xs mb-1">Coste por m²</p>
-                                    <p class="font-bold text-white text-lg" id="calc-coste-m2">—</p>
-                                </div>
-                                <div class="bg-indigo-700 bg-opacity-50 rounded-lg p-3">
-                                    <p class="text-indigo-300 text-xs mb-1">Beneficio por m²</p>
-                                    <p class="font-bold text-green-300 text-lg" id="calc-beneficio-m2">—</p>
-                                </div>
-                            </div>
+                        <!-- Lista de compra -->
+                        <div class="bg-white rounded-xl shadow p-5">
+                            <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-shopping-basket text-teal-500"></i> Qué tengo que comprar</h3>
+                            <div id="calc-lista-compra" class="text-sm"></div>
                         </div>
 
                         <!-- Desglose % -->
@@ -7373,6 +7494,9 @@ https://antonioreboso.github.io/obramanager/index_android.html</textarea>
                 case 'calc-m2':
                     calcM2Init();
                     calcM2RenderGuardados();
+                    break;
+                case 'calc-medidas':
+                    if (typeof medidaAddRow === 'function' && !document.querySelector('#calcmed-medidas-rows tr')) medidaAddRow('calcmed');
                     break;
                 case 'cat-overview':
                     // content already set by showCatOverview before calling showSection
@@ -20605,7 +20729,7 @@ ${secFacturas}${secCobros}${secSueldos}${secMat}${secAlm}${secFc}${secOtros}
         // Mapa zona → claves de appData
         const BACKUP_ZONE_KEYS = {
             clientes_obras: ['clients','worksites','providers','subcontratas','recordatorios','maquinaria','albaranesEntrega'],
-            facturas_presupuestos: ['invoices','budgets','plantillas','paymentPlans','paymentTextSettings','preciosNuestros','materialfactura'],
+            facturas_presupuestos: ['invoices','budgets','plantillas','calcM2','paymentPlans','paymentTextSettings','preciosNuestros','materialfactura'],
             tesoreria: ['treasury','treasuryAB'],
             registro_diario: ['dailyRecords'],
             personal: ['workers','nominas','fichajes','vacaciones','certificados'],
@@ -22019,14 +22143,15 @@ ${_printBase}</style></head><body>
             { id: 'materialfactura',label: 'Material Factura',       icon: 'fas fa-box-open',             color: 'text-pink-400' },
             { id: 'albprov',        label: 'Albaranes/Fact. Prov.',  icon: 'fas fa-file-alt',             color: 'text-teal-400' },
             { id: 'workers',        label: 'Trabajadores',           icon: 'fas fa-user-hard-hat',        color: '' },
-            { id: 'materials',      label: 'Calculadora',            icon: 'fas fa-calculator',           color: '' },
+            { id: 'materials',      label: 'Calculadora de Materiales', icon: 'fas fa-calculator',         color: 'text-teal-400' },
             { id: 'inventory',      label: 'Almacén',                icon: 'fas fa-boxes',                color: 'text-orange-400' },
             { id: 'trimestral',     label: 'Resumen Trimestral',     icon: 'fas fa-calendar-alt',         color: 'text-green-400' },
             { id: 'rentabilidad',   label: 'Rentabilidad por Obra',  icon: 'fas fa-chart-bar',            color: 'text-emerald-400' },
             { id: 'partes',         label: 'Partes Semanales',       icon: 'fas fa-calendar-week',        color: 'text-indigo-400' },
             { id: 'stats',          label: 'Estadísticas',           icon: 'fas fa-chart-pie',            color: '' },
             { id: 'backup',         label: 'Copias de Seguridad',    icon: 'fas fa-cloud-download-alt',   color: '' },
-            { id: 'calc-m2',        label: 'Calculadora m²',         icon: 'fas fa-calculator',           color: 'text-indigo-400' },
+            { id: 'calc-m2',        label: 'Calculadora de Precio por m²', icon: 'fas fa-calculator',     color: 'text-indigo-400' },
+            { id: 'calc-medidas',   label: 'Calculadora de Medidas', icon: 'fas fa-ruler-combined',       color: 'text-amber-500' },
             { id: 'config',         label: 'Configuración',          icon: 'fas fa-cog',                  color: '' },
             // NUEVOS MÓDULOS v43
             { id: 'obra-detalle',   label: 'Detalle Obra',           icon: 'fas fa-hard-hat',             color: 'text-yellow-500' },
@@ -22053,7 +22178,7 @@ ${_printBase}</style></head><body>
    { id: 'sistema-papelera',   label: 'Papelera (Admin)',      icon: 'fas fa-trash-restore',        color: 'text-red-400' },
    { id: 'sistema-actividad',  label: 'Registro Actividad',    icon: 'fas fa-clipboard-list',       color: 'text-indigo-400' },
    { id: 'comparativa-precios',label: 'Comparativa Precios',   icon: 'fas fa-chart-bar',            color: 'text-indigo-400' },
-   { id: 'calculadora',   label: 'Calculadora Materiales',  icon: 'fas fa-calculator',           color: 'text-emerald-400' },
+   { id: 'calculadora',   label: 'Calculadora Técnica (Pladur, Techos…)', icon: 'fas fa-drafting-compass', color: 'text-emerald-400' },
    { id: 'gantt',         label: 'Planificación Gantt',     icon: 'fas fa-project-diagram',      color: 'text-blue-400' },
    { id: 'maquinaria',    label: 'Maquinaria / Vehículos',  icon: 'fas fa-truck',                color: 'text-cyan-400' },
    { id: 'herramientas-obra', label: 'Herramientas de Obra',  icon: 'fas fa-tools',               color: 'text-orange-400' },
@@ -22079,11 +22204,15 @@ ${_printBase}</style></head><body>
             },
             {
                 id: 'cat_obras', label: 'Obras', icon: 'fas fa-hard-hat', color: '#f97316',
-                items: ['worksites', 'obra-detalle', 'informe-obra', 'subcontratas', 'gantt', 'calculadora', 'diario-obra', 'control-calidad', 'herramientas-obra', 'consumo-obra']
+                items: ['worksites', 'obra-detalle', 'informe-obra', 'subcontratas', 'gantt', 'diario-obra', 'control-calidad', 'herramientas-obra', 'consumo-obra']
+            },
+            {
+                id: 'cat_calculadora', label: 'Calculadora', icon: 'fas fa-calculator', color: '#0ea5e9',
+                items: ['calc-m2', 'materials', 'calculadora', 'calc-medidas']
             },
             {
                 id: 'cat_compras', label: 'Compras', icon: 'fas fa-shopping-cart', color: '#ec4899',
-                items: ['facturasprov', 'albprov', 'pedidos', 'precios-prov', 'materialfactura', 'comparativa-precios', 'inventory', 'materials', 'albaranes-entrega']
+                items: ['facturasprov', 'albprov', 'pedidos', 'precios-prov', 'materialfactura', 'comparativa-precios', 'inventory', 'albaranes-entrega']
             },
             {
                 id: 'cat_rrhh', label: 'Personal', icon: 'fas fa-users', color: '#8b5cf6',
@@ -22099,14 +22228,33 @@ ${_printBase}</style></head><body>
             },
             {
                 id: 'cat_sistema', label: 'Sistema', icon: 'fas fa-cog', color: '#6b7280',
-                items: ['clients', 'providers', 'stats', 'historial', 'sistema-papelera', 'sistema-actividad', 'backup', 'calc-m2', 'config', 'ayuda']
+                items: ['clients', 'providers', 'stats', 'historial', 'sistema-papelera', 'sistema-actividad', 'backup', 'config', 'ayuda']
             },
         ];
 
+        // Menú personalizado ya guardado: añade UNA vez la categoría "Calculadora" y reúne ahí las calculadoras
+        function _ensureCalcCategory() {
+            try {
+                if (appData.menuCalcMigrated) return;
+                const s = appData.menuStructure;
+                if (!Array.isArray(s) || !s.length) return;
+                appData.menuCalcMigrated = true;
+                if (s.some(c => c.id === 'cat_calculadora')) return;
+                const ids = ['calc-m2', 'materials', 'calculadora', 'calc-medidas'];
+                s.forEach(c => { c.items = (c.items || []).filter(x => !ids.includes(x)); });
+                const cat = { id: 'cat_calculadora', label: 'Calculadora', icon: 'fas fa-calculator', color: '#0ea5e9', items: ids };
+                const at = s.findIndex(c => c.id === 'cat_obras');
+                s.splice(at >= 0 ? at + 1 : s.length, 0, cat);
+                appData.menuStructure = s;
+                if (typeof saveData === 'function') setTimeout(saveData, 500);
+            } catch (e) { console.warn('[menu] migración calculadora', e); }
+        }
         function getMenuStructure() {
-            return (appData.menuStructure && appData.menuStructure.length > 0)
-                ? appData.menuStructure
-                : DEFAULT_MENU_STRUCTURE;
+            if (appData.menuStructure && appData.menuStructure.length > 0) {
+                _ensureCalcCategory();
+                return appData.menuStructure;
+            }
+            return DEFAULT_MENU_STRUCTURE;
         }
 
         function renderSidebarMenu() {
@@ -26153,228 +26301,360 @@ if ('serviceWorker' in navigator) {
         }
 
         // ==================== CALCULADORA PRECIO M² ====================
+        // v11: productos por unidad / caja / m², merma por producto y total, lista de compra.
+        // Los datos se guardan en appData.calcM2 (se sincronizan y entran en las copias de seguridad).
 
-        // Materiales por defecto para pladur
-        const CALC_MATERIALES_DEFAULT = [
-            { nombre: 'Placa pladur 13mm', unidad: 'm²', precio: 4.50 },
-            { nombre: 'Estructura metálica (canal + montante)', unidad: 'm²', precio: 3.80 },
-            { nombre: 'Tornillería y fijaciones', unidad: 'm²', precio: 0.60 },
-            { nombre: 'Banda acústica', unidad: 'm²', precio: 0.40 },
-            { nombre: 'Masilla y cinta juntas', unidad: 'm²', precio: 0.90 },
-        ];
+        let calcM2Data = null;
+        let _calcM2SaveTimer = null;
 
-        let calcM2Data = { materiales: [], manoObra: [], gastos: [] };
+        function _calcNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
+        function _calcEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+        function _calcFmt(n) { return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', ','); }
+        function _calcFmtQ(n) { return (Math.round((Number(n) || 0) * 100) / 100).toString().replace('.', ','); }
 
+        function calcM2Defaults() {
+            return {
+                sup: '', margen: 20, mermaTotal: 0,
+                productos: [
+                    { nombre: 'Placa hidrófuga 13 mm', precio: 15, ud: 'placa', modo: 'rinde', ancho: 1.2, alto: 2.5, rinde: 3, contenido: 1, consumo: 1, merma: 5 },
+                    { nombre: 'Tornillos placa (caja de 1000)', precio: 18, ud: 'caja', modo: 'consumo', ancho: 0, alto: 0, rinde: 1, contenido: 1000, consumo: 25, merma: 0 },
+                    { nombre: 'Estructura metálica (canal + montante)', precio: 3.8, ud: 'm²', modo: 'directo', ancho: 0, alto: 0, rinde: 1, contenido: 1, consumo: 1, merma: 0 },
+                    { nombre: 'Masilla y cinta juntas', precio: 0.9, ud: 'm²', modo: 'directo', ancho: 0, alto: 0, rinde: 1, contenido: 1, consumo: 1, merma: 0 }
+                ],
+                manoObra: [
+                    { nombre: 'Oficial pladurista', horas: 1.2, precio_hora: 18 },
+                    { nombre: 'Ayudante', horas: 0.6, precio_hora: 14 }
+                ],
+                gastos: [
+                    { nombre: 'Transporte / desplazamiento', importe: 0 },
+                    { nombre: 'Alquiler herramientas', importe: 0 }
+                ],
+                guardados: []
+            };
+        }
+
+        // Datos de la versión antigua (materiales ya por m²) -> productos en modo "directo"
+        function _calcConvertOld(old) {
+            const d = calcM2Defaults();
+            d.productos = (old.materiales || []).map(m => ({
+                nombre: m.nombre || '', precio: (m.cantidad == null ? 1 : m.cantidad) * (m.precio || 0), ud: 'm²', modo: 'directo',
+                ancho: 0, alto: 0, rinde: 1, contenido: 1, consumo: 1, merma: 0
+            }));
+            if (old.manoObra && old.manoObra.length) d.manoObra = old.manoObra;
+            if (old.gastos && old.gastos.length) d.gastos = old.gastos;
+            return d;
+        }
+
+        // ── Cálculo puro (sin tocar la pantalla) ──
+        function calcM2ProdCalc(p, mermaTotal) {
+            const precio = _calcNum(p.precio);
+            let base = 0, packs = 0;
+            if (p.modo === 'directo') {
+                base = precio;
+            } else if (p.modo === 'consumo') {
+                const cont = _calcNum(p.contenido), cons = _calcNum(p.consumo);
+                packs = cont > 0 ? cons / cont : 0;
+                base = packs * precio;
+            } else {
+                const r = _calcNum(p.rinde);
+                packs = r > 0 ? 1 / r : 0;
+                base = packs * precio;
+            }
+            const f = (1 + _calcNum(p.merma) / 100);
+            const ft = (1 + _calcNum(mermaTotal) / 100);
+            return { base, conMermaProd: base * f, final: base * f * ft, packsFinal: packs * f * ft };
+        }
+
+        function calcM2Compute(d, sup) {
+            const prods = d.productos.map(p => calcM2ProdCalc(p, d.mermaTotal));
+            const matBase = prods.reduce((s, x) => s + x.base, 0);
+            const totMat = prods.reduce((s, x) => s + x.final, 0);
+            const totMO = d.manoObra.reduce((s, o) => s + _calcNum(o.horas) * _calcNum(o.precio_hora), 0);
+            const totGastosAbs = d.gastos.reduce((s, g) => s + _calcNum(g.importe), 0);
+            const totGastos = sup > 0 ? totGastosAbs / sup : 0;
+            const coste = totMat + totMO + totGastos;
+            const margenM2 = coste * (_calcNum(d.margen) / 100);
+            return { prods, matBase, totMat, mermaM2: totMat - matBase, totMO, totGastosAbs, totGastos, coste, margenM2, precio: coste + margenM2 };
+        }
+
+        // ── Inicio ──
         function calcM2Init() {
-            // Cargar guardados
-            try {
-                const saved = localStorage.getItem('calcM2Data');
-                if (saved) calcM2Data = JSON.parse(saved);
-            } catch(e) {}
-
-            // Si no hay nada, precarga defaults
-            if (calcM2Data.materiales.length === 0) {
-                CALC_MATERIALES_DEFAULT.forEach(m => calcM2Data.materiales.push({ ...m, cantidad: 1 }));
+            if (!appData.calcM2) {
+                let d = null;
+                try {   // migrar lo que hubiera guardado en versiones anteriores
+                    const old = JSON.parse(localStorage.getItem('calcM2Data') || 'null');
+                    if (old && (old.materiales || old.manoObra)) d = _calcConvertOld(old);
+                } catch (e) {}
+                if (!d) d = calcM2Defaults();
+                try {
+                    const g = JSON.parse(localStorage.getItem('calcM2Guardados') || '[]');
+                    if (Array.isArray(g)) d.guardados = g;
+                } catch (e) {}
+                appData.calcM2 = d;
             }
-            if (calcM2Data.manoObra.length === 0) {
-                calcM2Data.manoObra.push({ nombre: 'Oficial pladurista', horas: 1.2, precio_hora: 18 });
-                calcM2Data.manoObra.push({ nombre: 'Ayudante', horas: 0.6, precio_hora: 14 });
-            }
-            if (calcM2Data.gastos.length === 0) {
-                calcM2Data.gastos.push({ nombre: 'Transporte / desplazamiento', importe: 0 });
-                calcM2Data.gastos.push({ nombre: 'Alquiler herramientas', importe: 0 });
-            }
-
+            calcM2Data = appData.calcM2;
+            if (!calcM2Data.guardados) calcM2Data.guardados = [];
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            set('calc-m2-superficie', calcM2Data.sup === 0 ? '' : (calcM2Data.sup || ''));
+            set('calc-margen-input', calcM2Data.margen == null ? 20 : calcM2Data.margen);
+            set('calc-margen-slider', Math.min(calcM2Data.margen == null ? 20 : calcM2Data.margen, 100));
+            set('calc-merma-input', calcM2Data.mermaTotal || 0);
+            set('calc-merma-slider', Math.min(calcM2Data.mermaTotal || 0, 50));
             calcM2RenderAll();
         }
 
         function calcM2RenderAll() {
-            calcM2RenderMateriales();
+            calcM2RenderProductos();
             calcM2RenderManoObra();
             calcM2RenderGastos();
             calcM2Recalcular();
         }
 
-        function calcM2RenderMateriales() {
-            const cont = document.getElementById('calc-materiales-list');
-            if (!cont) return;
-            cont.innerHTML = calcM2Data.materiales.map((m, i) => `
-                <div class="flex items-center gap-2 text-sm">
-                    <input class="flex-1 border rounded px-2 py-1.5 text-xs" placeholder="Material" value="${m.nombre||''}" oninput="calcM2Data.materiales[${i}].nombre=this.value">
-                    <input type="number" class="w-20 border rounded px-2 py-1.5 text-xs text-center" placeholder="Cant." min="0" step="0.01" value="${m.cantidad??1}" oninput="calcM2Data.materiales[${i}].cantidad=parseFloat(this.value)||0; calcM2Recalcular()">
-                    <span class="text-gray-400 text-xs">×</span>
-                    <input type="number" class="w-24 border rounded px-2 py-1.5 text-xs text-center" placeholder="€/ud" min="0" step="0.01" value="${m.precio??0}" oninput="calcM2Data.materiales[${i}].precio=parseFloat(this.value)||0; calcM2Recalcular()">
-                    <span class="text-gray-400 text-xs w-14 text-right font-semibold">${_calcFmt((m.cantidad||1)*(m.precio||0))} €</span>
-                    <button onclick="calcM2Data.materiales.splice(${i},1); calcM2RenderAll()" class="text-red-400 hover:text-red-600"><i class="fas fa-times text-xs"></i></button>
-                </div>`).join('');
+        // ── Productos ──
+        function calcM2RenderProductos() {
+            const cont = document.getElementById('calc-prod-list');
+            if (!cont || !calcM2Data) return;
+            if (!calcM2Data.productos.length) {
+                cont.innerHTML = '<p class="text-sm text-gray-400 italic py-2">Todavía no hay productos. Pulsa «Añadir producto».</p>';
+                return;
+            }
+            const inp = 'border-2 border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-400';
+            cont.innerHTML = calcM2Data.productos.map((p, i) => {
+                const ud = _calcEsc(p.ud || 'ud');
+                let extra = '';
+                if (p.modo === 'rinde') {
+                    extra = `<span class="text-sm text-gray-600">1 ${ud} cubre</span>
+                        <input id="calc-prod-rinde-${i}" type="number" min="0" step="0.01" class="${inp} w-24 text-center" value="${p.rinde ?? 1}" oninput="calcM2SetProd(${i},'rinde',this.value,true)">
+                        <span class="text-sm text-gray-600">m²</span>
+                        <span class="text-xs text-gray-400 ml-2">o calcúlalo con las medidas de la pieza:</span>
+                        <input type="number" min="0" step="0.01" class="${inp} w-20 text-center" placeholder="ancho" value="${p.ancho || ''}" oninput="calcM2SetProd(${i},'ancho',this.value,true)">
+                        <span class="text-gray-400">×</span>
+                        <input type="number" min="0" step="0.01" class="${inp} w-20 text-center" placeholder="alto" value="${p.alto || ''}" oninput="calcM2SetProd(${i},'alto',this.value,true)">
+                        <span class="text-xs text-gray-400">m</span>`;
+                } else if (p.modo === 'consumo') {
+                    extra = `<span class="text-sm text-gray-600">Cada ${ud} trae</span>
+                        <input type="number" min="0" step="1" class="${inp} w-24 text-center" value="${p.contenido ?? 1}" oninput="calcM2SetProd(${i},'contenido',this.value,true)">
+                        <span class="text-sm text-gray-600">unidades · se gastan</span>
+                        <input type="number" min="0" step="0.01" class="${inp} w-24 text-center" value="${p.consumo ?? 1}" oninput="calcM2SetProd(${i},'consumo',this.value,true)">
+                        <span class="text-sm text-gray-600">por cada m²</span>`;
+                } else {
+                    extra = `<span class="text-sm text-gray-600">El precio de arriba ya es por m² (€/m²)</span>`;
+                }
+                return `<div class="border-2 border-gray-100 rounded-xl p-3 bg-gray-50">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <input class="${inp} flex-1 min-w-[200px] font-medium bg-white" placeholder="Producto (ej: Placa hidrófuga)" value="${_calcEsc(p.nombre)}" oninput="calcM2SetProd(${i},'nombre',this.value,false)">
+                        <div class="flex items-center gap-1"><input type="number" min="0" step="0.01" class="${inp} w-28 text-center font-bold bg-white" placeholder="Precio" value="${p.precio ?? 0}" oninput="calcM2SetProd(${i},'precio',this.value,true)"><span class="text-sm text-gray-500">€ /</span></div>
+                        <input list="calc-ud-list" class="${inp} w-24 text-center bg-white" placeholder="ud." value="${_calcEsc(p.ud || '')}" onchange="calcM2SetProd(${i},'ud',this.value,false); calcM2RenderProductos()" title="Cómo lo compras: ud, caja, saco, placa, m²…">
+                        <button onclick="calcM2DelProd(${i})" class="text-red-400 hover:text-red-600 p-2" title="Quitar producto"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <select class="${inp} bg-white" onchange="calcM2ProdModo(${i},this.value)">
+                            <option value="rinde" ${p.modo === 'rinde' ? 'selected' : ''}>Cada unidad cubre X m² (placas, rollos, sacos…)</option>
+                            <option value="consumo" ${p.modo === 'consumo' ? 'selected' : ''}>Se gasta X por m² y viene en pack (tornillos, cajas…)</option>
+                            <option value="directo" ${p.modo === 'directo' ? 'selected' : ''}>Ya lo tengo por m² (€/m²)</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">${extra}</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-600"><i class="fas fa-recycle text-red-400"></i> Merma de este producto</span>
+                            <input type="number" min="0" max="100" step="0.5" class="${inp} w-20 text-center bg-white" value="${p.merma ?? 0}" oninput="calcM2SetProd(${i},'merma',this.value,true)">
+                            <span class="text-sm text-gray-500">%</span>
+                        </div>
+                        <div class="text-right"><span class="text-xs text-gray-400">Coste por m²: </span><span class="font-bold text-orange-600 text-base" id="calc-prod-cost-${i}">0,00 €/m²</span></div>
+                    </div>
+                </div>`;
+            }).join('');
         }
 
+        function calcM2AddProd() {
+            if (!calcM2Data) calcM2Init();
+            calcM2Data.productos.push({ nombre: '', precio: 0, ud: 'ud', modo: 'rinde', ancho: 0, alto: 0, rinde: 1, contenido: 1, consumo: 1, merma: 0 });
+            calcM2RenderProductos(); calcM2Changed();
+        }
+        function calcM2DelProd(i) { calcM2Data.productos.splice(i, 1); calcM2RenderProductos(); calcM2Changed(); }
+        function calcM2ProdModo(i, modo) { calcM2Data.productos[i].modo = modo; calcM2RenderProductos(); calcM2Changed(); }
+        function calcM2SetProd(i, key, val, isNum) {
+            const p = calcM2Data.productos[i]; if (!p) return;
+            p[key] = isNum ? _calcNum(val) : val;
+            if ((key === 'ancho' || key === 'alto') && _calcNum(p.ancho) > 0 && _calcNum(p.alto) > 0) {
+                p.rinde = Math.round(p.ancho * p.alto * 10000) / 10000;
+                const el = document.getElementById('calc-prod-rinde-' + i); if (el) el.value = p.rinde;
+            }
+            calcM2Changed();
+        }
+
+        // ── Mano de obra y gastos ──
         function calcM2RenderManoObra() {
             const cont = document.getElementById('calc-manoobra-list');
-            if (!cont) return;
+            if (!cont || !calcM2Data) return;
+            const inp = 'border-2 border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-indigo-400';
             cont.innerHTML = calcM2Data.manoObra.map((o, i) => `
                 <div class="flex items-center gap-2 text-sm">
-                    <input class="flex-1 border rounded px-2 py-1.5 text-xs" placeholder="Operario" value="${o.nombre||''}" oninput="calcM2Data.manoObra[${i}].nombre=this.value">
-                    <input type="number" class="w-20 border rounded px-2 py-1.5 text-xs text-center" placeholder="h/m²" min="0" step="0.01" value="${o.horas??0}" oninput="calcM2Data.manoObra[${i}].horas=parseFloat(this.value)||0; calcM2Recalcular()">
-                    <span class="text-gray-400 text-xs">h ×</span>
-                    <input type="number" class="w-24 border rounded px-2 py-1.5 text-xs text-center" placeholder="€/h" min="0" step="0.01" value="${o.precio_hora??0}" oninput="calcM2Data.manoObra[${i}].precio_hora=parseFloat(this.value)||0; calcM2Recalcular()">
-                    <span class="text-gray-400 text-xs w-14 text-right font-semibold">${_calcFmt((o.horas||0)*(o.precio_hora||0))} €</span>
-                    <button onclick="calcM2Data.manoObra.splice(${i},1); calcM2RenderAll()" class="text-red-400 hover:text-red-600"><i class="fas fa-times text-xs"></i></button>
+                    <input class="${inp} flex-1 min-w-0" placeholder="Operario" value="${_calcEsc(o.nombre)}" oninput="calcM2SetMO(${i},'nombre',this.value,false)">
+                    <input type="number" class="${inp} w-20 text-center" placeholder="h/m²" min="0" step="0.01" value="${o.horas ?? 0}" oninput="calcM2SetMO(${i},'horas',this.value,true)">
+                    <span class="text-gray-400 text-xs">h/m² ×</span>
+                    <input type="number" class="${inp} w-20 text-center" placeholder="€/h" min="0" step="0.01" value="${o.precio_hora ?? 0}" oninput="calcM2SetMO(${i},'precio_hora',this.value,true)">
+                    <span class="text-gray-400 text-xs">€/h</span>
+                    <button onclick="calcM2Data.manoObra.splice(${i},1); calcM2RenderManoObra(); calcM2Changed()" class="text-red-400 hover:text-red-600 p-1"><i class="fas fa-times"></i></button>
                 </div>`).join('');
         }
-
         function calcM2RenderGastos() {
             const cont = document.getElementById('calc-gastos-list');
-            if (!cont) return;
+            if (!cont || !calcM2Data) return;
+            const inp = 'border-2 border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-indigo-400';
             cont.innerHTML = calcM2Data.gastos.map((g, i) => `
                 <div class="flex items-center gap-2 text-sm">
-                    <input class="flex-1 border rounded px-2 py-1.5 text-xs" placeholder="Concepto" value="${g.nombre||''}" oninput="calcM2Data.gastos[${i}].nombre=this.value">
-                    <input type="number" class="w-28 border rounded px-2 py-1.5 text-xs text-center" placeholder="€ total" min="0" step="0.01" value="${g.importe??0}" oninput="calcM2Data.gastos[${i}].importe=parseFloat(this.value)||0; calcM2Recalcular()">
-                    <span class="text-gray-400 text-xs">€</span>
-                    <button onclick="calcM2Data.gastos.splice(${i},1); calcM2RenderAll()" class="text-red-400 hover:text-red-600"><i class="fas fa-times text-xs"></i></button>
+                    <input class="${inp} flex-1 min-w-0" placeholder="Concepto" value="${_calcEsc(g.nombre)}" oninput="calcM2SetGasto(${i},'nombre',this.value,false)">
+                    <input type="number" class="${inp} w-28 text-center" placeholder="€ total" min="0" step="0.01" value="${g.importe ?? 0}" oninput="calcM2SetGasto(${i},'importe',this.value,true)">
+                    <span class="text-gray-400 text-xs">€ total</span>
+                    <button onclick="calcM2Data.gastos.splice(${i},1); calcM2RenderGastos(); calcM2Changed()" class="text-red-400 hover:text-red-600 p-1"><i class="fas fa-times"></i></button>
                 </div>`).join('');
         }
+        function calcM2SetMO(i, k, v, n) { calcM2Data.manoObra[i][k] = n ? _calcNum(v) : v; calcM2Changed(); }
+        function calcM2SetGasto(i, k, v, n) { calcM2Data.gastos[i][k] = n ? _calcNum(v) : v; calcM2Changed(); }
+        function calcM2AddManoObra() { calcM2Data.manoObra.push({ nombre: '', horas: 0, precio_hora: 0 }); calcM2RenderManoObra(); }
+        function calcM2AddGasto() { calcM2Data.gastos.push({ nombre: '', importe: 0 }); calcM2RenderGastos(); }
 
-        function calcM2AddMaterial() {
-            calcM2Data.materiales.push({ nombre: '', cantidad: 1, precio: 0 });
-            calcM2RenderMateriales();
-        }
-        function calcM2AddManoObra() {
-            calcM2Data.manoObra.push({ nombre: '', horas: 0, precio_hora: 0 });
-            calcM2RenderManoObra();
-        }
-        function calcM2AddGasto() {
-            calcM2Data.gastos.push({ nombre: '', importe: 0 });
-            calcM2RenderGastos();
-        }
+        // ── Recalcular y pintar ──
+        function calcM2Changed() { calcM2Recalcular(); calcM2Persist(); }
 
-        function _calcFmt(n) {
-            return (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+        function calcM2Persist() {
+            if (!calcM2Data) return;
+            appData.calcM2 = calcM2Data;
+            clearTimeout(_calcM2SaveTimer);
+            _calcM2SaveTimer = setTimeout(() => { try { saveData(); } catch (e) {} }, 1200);
         }
 
         function calcM2Recalcular() {
-            const sup = parseFloat(document.getElementById('calc-m2-superficie')?.value) || 0;
-            const margen = parseFloat(document.getElementById('calc-margen-input')?.value) || 0;
+            if (!calcM2Data) return;
+            const d = calcM2Data;
+            const sup = _calcNum(document.getElementById('calc-m2-superficie')?.value);
+            d.sup = sup || '';
+            d.margen = _calcNum(document.getElementById('calc-margen-input')?.value);
+            d.mermaTotal = _calcNum(document.getElementById('calc-merma-input')?.value);
+            const r = calcM2Compute(d, sup);
 
-            // Totales por categoría (por m²)
-            const totMat = calcM2Data.materiales.reduce((s, m) => s + (m.cantidad||1) * (m.precio||0), 0);
-            const totMO  = calcM2Data.manoObra.reduce((s, o)  => s + (o.horas||0) * (o.precio_hora||0), 0);
-            // Gastos generales: son totales — se reparten por m² si hay superficie
-            const totGastosAbs = calcM2Data.gastos.reduce((s, g) => s + (g.importe||0), 0);
-            const totGastos = sup > 0 ? totGastosAbs / sup : 0;
-
-            const costePorM2 = totMat + totMO + totGastos;
-            const margenPorM2 = costePorM2 * (margen / 100);
-            const precioPorM2 = costePorM2 + margenPorM2;
-            const costeTotal  = costePorM2 * sup;
-            const margenTotal = margenPorM2 * sup;
-            const ventaTotal  = precioPorM2 * sup;
-
-            // Actualizar totales de cada bloque
             const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = _calcFmt(v) + ' €'; };
-            setT('calc-total-materiales', totMat * (sup || 1));
-            setT('calc-total-manoobra',   totMO  * (sup || 1));
-            setT('calc-total-gastos',     totGastosAbs);
+            const k = sup || 1;
+            setT('calc-total-materiales', r.totMat * k);
+            setT('calc-total-manoobra', r.totMO * k);
+            setT('calc-total-gastos', r.totGastosAbs);
+            setT('calc-res-materiales', r.totMat * k);
+            setT('calc-res-manoobra', r.totMO * k);
+            setT('calc-res-gastos', r.totGastosAbs);
+            setT('calc-res-coste-total', r.coste * k);
+            setT('calc-res-margen', r.margenM2 * k);
+            setT('calc-res-venta-total', r.precio * k);
+            const txt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            txt('calc-res-pct', d.margen);
+            txt('calc-mat-m2', r.totMat > 0 ? _calcFmt(r.totMat) + ' €/m²' : '—');
+            txt('calc-merma-m2', r.mermaM2 > 0.0001 ? '+' + _calcFmt(r.mermaM2) + ' €/m²' : '0,00 €/m²');
+            txt('calc-res-merma-txt', r.mermaM2 > 0.0001 ? '(incl. merma ' + _calcFmt(r.mermaM2 * k) + ' €)' : '');
+            txt('calc-precio-m2-grande', r.precio > 0 ? _calcFmt(r.precio) : '—');
+            txt('calc-coste-m2', r.coste > 0 ? _calcFmt(r.coste) + ' €/m²' : '—');
+            txt('calc-beneficio-m2', r.margenM2 > 0 ? '+' + _calcFmt(r.margenM2) + ' €/m²' : '—');
 
-            // Resumen
-            setT('calc-res-materiales', totMat * (sup || 1));
-            setT('calc-res-manoobra',   totMO  * (sup || 1));
-            setT('calc-res-gastos',     totGastosAbs);
-            setT('calc-res-coste-total', costeTotal || costePorM2);
-            setT('calc-res-margen',      margenTotal || margenPorM2);
-            setT('calc-res-venta-total', ventaTotal  || precioPorM2);
-            const pctEl = document.getElementById('calc-res-pct'); if (pctEl) pctEl.textContent = margen;
+            // coste por m² de cada producto
+            d.productos.forEach((p, i) => {
+                const el = document.getElementById('calc-prod-cost-' + i);
+                if (el) el.textContent = _calcFmt(r.prods[i].final) + ' €/m²';
+            });
 
-            // Número grande
-            const grandeEl = document.getElementById('calc-precio-m2-grande');
-            if (grandeEl) grandeEl.textContent = precioPorM2 > 0 ? _calcFmt(precioPorM2) : '—';
-            const costeM2El = document.getElementById('calc-coste-m2');
-            if (costeM2El) costeM2El.textContent = costePorM2 > 0 ? _calcFmt(costePorM2) + ' €/m²' : '—';
-            const benM2El = document.getElementById('calc-beneficio-m2');
-            if (benM2El) benM2El.textContent = margenPorM2 > 0 ? '+' + _calcFmt(margenPorM2) + ' €/m²' : '—';
+            calcM2RenderCompra(r, sup);
 
-            // Barra distribución
-            const total = totMat + totMO + totGastos;
+            // Distribución
             const barCont = document.getElementById('calc-barra-distribucion');
+            const total = r.totMat + r.totMO + r.totGastos;
             if (barCont && total > 0) {
                 const items = [
-                    { label: 'Materiales',        val: totMat,    color: 'bg-orange-400' },
-                    { label: 'Mano de obra',       val: totMO,     color: 'bg-yellow-400' },
-                    { label: 'Gastos generales',   val: totGastos, color: 'bg-purple-400' },
+                    { label: 'Materiales (con merma)', val: r.totMat, color: 'bg-orange-400' },
+                    { label: 'Mano de obra', val: r.totMO, color: 'bg-yellow-400' },
+                    { label: 'Gastos generales', val: r.totGastos, color: 'bg-purple-400' }
                 ];
                 barCont.innerHTML = items.map(it => {
-                    const pct = total > 0 ? Math.round((it.val / total) * 100) : 0;
-                    return `<div>
-                        <div class="flex justify-between mb-1 text-xs text-gray-600">
-                            <span>${it.label}</span>
-                            <span>${pct}% — ${_calcFmt(it.val)} €/m²</span>
-                        </div>
-                        <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
-                            <div class="${it.color} h-full rounded-full transition-all" style="width:${pct}%"></div>
-                        </div>
-                    </div>`;
+                    const pct = Math.round((it.val / total) * 100);
+                    return `<div><div class="flex justify-between mb-1 text-xs text-gray-600"><span>${it.label}</span><span>${pct}% — ${_calcFmt(it.val)} €/m²</span></div>
+                        <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="${it.color} h-full rounded-full transition-all" style="width:${pct}%"></div></div></div>`;
                 }).join('');
             } else if (barCont) {
                 barCont.innerHTML = '<p class="text-xs text-gray-400 italic">Introduce datos para ver la distribución</p>';
             }
-
-            // Guardar estado automáticamente
-            try { localStorage.setItem('calcM2Data', JSON.stringify(calcM2Data)); } catch(e) {}
         }
 
+        function calcM2RenderCompra(r, sup) {
+            const box = document.getElementById('calc-lista-compra');
+            if (!box) return;
+            const d = calcM2Data;
+            if (!(sup > 0)) { box.innerHTML = '<p class="text-xs text-gray-400 italic">Escribe la superficie en m² para ver cuánto material comprar.</p>'; return; }
+            let real = 0;
+            const rows = d.productos.map((p, i) => {
+                const nombre = _calcEsc(p.nombre || 'Producto');
+                const ud = _calcEsc(p.ud || 'ud');
+                const x = r.prods[i];
+                if (p.modo === 'directo') {
+                    const m2 = sup * (1 + _calcNum(p.merma) / 100) * (1 + _calcNum(d.mermaTotal) / 100);
+                    const coste = m2 * _calcNum(p.precio);
+                    real += coste;
+                    return `<div class="flex justify-between gap-2 py-1.5 border-b border-gray-100"><span class="text-gray-700">${nombre}<br><span class="text-xs text-gray-400">${_calcFmtQ(m2)} m² × ${_calcFmt(p.precio)} €</span></span><span class="font-semibold whitespace-nowrap">${_calcFmt(coste)} €</span></div>`;
+                }
+                if (!(x.packsFinal > 0)) return '';
+                const need = x.packsFinal * sup;
+                const buy = Math.ceil(need - 1e-9);
+                const coste = buy * _calcNum(p.precio);
+                real += coste;
+                let det = `necesitas ${_calcFmtQ(need)} ${ud}`;
+                if (p.modo === 'consumo') {
+                    const unidades = _calcNum(p.consumo) * (1 + _calcNum(p.merma) / 100) * (1 + _calcNum(d.mermaTotal) / 100) * sup;
+                    det = `≈ ${Math.ceil(unidades - 1e-9).toLocaleString('es-ES')} unidades (${_calcFmtQ(need)} ${ud})`;
+                }
+                return `<div class="flex justify-between gap-2 py-1.5 border-b border-gray-100"><span class="text-gray-700">${nombre}<br><span class="text-xs text-gray-400">${det}</span></span><span class="text-right whitespace-nowrap"><b>Comprar ${buy} ${ud}</b><br><span class="text-xs text-gray-500">${_calcFmt(coste)} €</span></span></div>`;
+            }).join('');
+            const coste = r.totMat * sup;
+            box.innerHTML = (rows || '<p class="text-xs text-gray-400 italic">Añade productos.</p>') +
+                (rows ? `<div class="flex justify-between pt-2 text-sm"><span class="text-gray-500">Coste real de compra (unidades enteras)</span><span class="font-bold text-teal-700">${_calcFmt(real)} €</span></div>
+                <p class="text-xs text-gray-400 mt-1">Para el precio al cliente se usa el coste exacto (${_calcFmt(coste)} €); la diferencia es el sobrante que te queda en almacén.</p>` : '');
+        }
+
+        // ── Limpiar / guardar / cargar ──
         function calcM2Reset() {
-            if (!confirm('¿Limpiar todos los datos de la calculadora?')) return;
-            calcM2Data = { materiales: [], manoObra: [], gastos: [] };
-            const supEl = document.getElementById('calc-m2-superficie'); if (supEl) supEl.value = '';
-            const margenEl = document.getElementById('calc-margen-input'); if (margenEl) margenEl.value = 20;
-            const sliderEl = document.getElementById('calc-margen-slider'); if (sliderEl) sliderEl.value = 20;
-            localStorage.removeItem('calcM2Data');
-            calcM2Init();
+            if (!confirm('¿Limpiar todos los datos de la calculadora?\n(Los cálculos guardados se conservan.)')) return;
+            const guardados = (calcM2Data && calcM2Data.guardados) || [];
+            appData.calcM2 = calcM2Defaults();
+            appData.calcM2.guardados = guardados;
+            calcM2Init(); calcM2Persist();
         }
 
         function calcM2Guardar() {
-            const sup = parseFloat(document.getElementById('calc-m2-superficie')?.value) || 0;
-            const margen = parseFloat(document.getElementById('calc-margen-input')?.value) || 0;
-            const totMat = calcM2Data.materiales.reduce((s, m) => s + (m.cantidad||1) * (m.precio||0), 0);
-            const totMO  = calcM2Data.manoObra.reduce((s, o)  => s + (o.horas||0) * (o.precio_hora||0), 0);
-            const totGastosAbs = calcM2Data.gastos.reduce((s, g) => s + (g.importe||0), 0);
-            const totGastos = sup > 0 ? totGastosAbs / sup : 0;
-            const costePorM2 = totMat + totMO + totGastos;
-            const precioPorM2 = costePorM2 * (1 + margen / 100);
-
+            if (!calcM2Data) return;
+            const sup = _calcNum(document.getElementById('calc-m2-superficie')?.value);
+            const r = calcM2Compute(calcM2Data, sup);
             const nombre = prompt('Nombre para este cálculo (ej: "Tabique oficina cliente X"):');
             if (!nombre) return;
-
-            let guardados = [];
-            try { guardados = JSON.parse(localStorage.getItem('calcM2Guardados') || '[]'); } catch(e) {}
-            guardados.unshift({
-                id: Date.now(),
-                nombre,
-                fecha: new Date().toLocaleDateString('es-ES'),
-                sup,
-                precioPorM2: Math.round(precioPorM2 * 100) / 100,
-                costePorM2:  Math.round(costePorM2  * 100) / 100,
-                margen,
-                data: JSON.parse(JSON.stringify(calcM2Data))
+            calcM2Data.guardados.unshift({
+                id: Date.now(), nombre, fecha: new Date().toLocaleDateString('es-ES'), sup,
+                precioPorM2: Math.round(r.precio * 100) / 100,
+                costePorM2: Math.round(r.coste * 100) / 100,
+                margen: calcM2Data.margen,
+                data: JSON.parse(JSON.stringify({ productos: calcM2Data.productos, manoObra: calcM2Data.manoObra, gastos: calcM2Data.gastos, mermaTotal: calcM2Data.mermaTotal }))
             });
-            if (guardados.length > 10) guardados = guardados.slice(0, 10);
-            localStorage.setItem('calcM2Guardados', JSON.stringify(guardados));
+            if (calcM2Data.guardados.length > 30) calcM2Data.guardados = calcM2Data.guardados.slice(0, 30);
+            calcM2Persist();
             calcM2RenderGuardados();
             showNotification('Cálculo guardado: ' + nombre, 'success');
         }
 
         function calcM2RenderGuardados() {
-            let guardados = [];
-            try { guardados = JSON.parse(localStorage.getItem('calcM2Guardados') || '[]'); } catch(e) {}
             const wrapper = document.getElementById('calc-guardados-wrapper');
             const list = document.getElementById('calc-guardados-list');
             if (!wrapper || !list) return;
+            const guardados = (calcM2Data && calcM2Data.guardados) || [];
             if (guardados.length === 0) { wrapper.classList.add('hidden'); return; }
             wrapper.classList.remove('hidden');
             list.innerHTML = guardados.map(g => `
                 <div class="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 text-sm">
                     <div class="flex-1 min-w-0">
-                        <p class="font-semibold text-gray-800 truncate">${g.nombre}</p>
+                        <p class="font-semibold text-gray-800 truncate">${_calcEsc(g.nombre)}</p>
                         <p class="text-xs text-gray-400">${g.fecha} · ${g.sup > 0 ? g.sup + ' m²' : 'sin superficie'}</p>
                     </div>
                     <div class="text-right">
@@ -26387,27 +26667,26 @@ if ('serviceWorker' in navigator) {
         }
 
         function calcM2Cargar(id) {
-            let guardados = [];
-            try { guardados = JSON.parse(localStorage.getItem('calcM2Guardados') || '[]'); } catch(e) {}
-            const g = guardados.find(x => x.id === id);
+            const g = (calcM2Data.guardados || []).find(x => x.id === id);
             if (!g) return;
-            calcM2Data = JSON.parse(JSON.stringify(g.data));
-            const supEl = document.getElementById('calc-m2-superficie'); if (supEl) supEl.value = g.sup || '';
-            const margenEl = document.getElementById('calc-margen-input'); if (margenEl) margenEl.value = g.margen || 20;
-            const sliderEl = document.getElementById('calc-margen-slider'); if (sliderEl) sliderEl.value = Math.min(g.margen || 20, 100);
-            calcM2RenderAll();
+            const snap = g.data.productos ? JSON.parse(JSON.stringify(g.data)) : _calcConvertOld(g.data);
+            calcM2Data.productos = snap.productos;
+            calcM2Data.manoObra = snap.manoObra || [];
+            calcM2Data.gastos = snap.gastos || [];
+            calcM2Data.mermaTotal = snap.mermaTotal || 0;
+            calcM2Data.margen = g.margen == null ? 20 : g.margen;
+            calcM2Data.sup = g.sup || '';
+            calcM2Init(); calcM2Persist();
             showNotification('Cálculo cargado: ' + g.nombre, 'info');
         }
 
         function calcM2BorrarGuardado(id) {
-            let guardados = [];
-            try { guardados = JSON.parse(localStorage.getItem('calcM2Guardados') || '[]'); } catch(e) {}
-            guardados = guardados.filter(x => x.id !== id);
-            localStorage.setItem('calcM2Guardados', JSON.stringify(guardados));
+            calcM2Data.guardados = (calcM2Data.guardados || []).filter(x => x.id !== id);
+            calcM2Persist();
             calcM2RenderGuardados();
         }
 
-        // ==================== AYUDA / MANUAL ====================
+                // ==================== AYUDA / MANUAL ====================
 
         var AYUDA_DATA = [
     // 🏠 INICIO
